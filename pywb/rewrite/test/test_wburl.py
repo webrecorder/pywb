@@ -94,6 +94,12 @@ somescheme://test?foo=bar%9F
 >>> print(WbUrl.to_uri('/test/foo=bar%9F'))
 /test/foo=bar%9F
 
+>>> print(WbUrl.to_uri(u'https://example.com/in-münchen?radius=0&q=Bäcker Konditor'))
+https://example.com/in-m%C3%BCnchen?radius=0&q=B%C3%A4cker%20Konditor
+
+>>> WbUrl.to_uri(u"https://example.com/ü`{}^|\\r\\n?q='a b'<>\\t")
+"https://example.com/%C3%BC`{}^|\\r\\n?q='a%20b'%3C%3E\\t"
+
 # SKIP TRUNC
 # truncated
 #>>> print(WbUrl.to_uri('http://' + quote_plus(to_native_str(u'пример.испытание', 'utf-8'))[1:]))
