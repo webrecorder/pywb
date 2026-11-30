@@ -27,6 +27,15 @@
   wbinfo.enable_auto_fetch = {{ config.enable_auto_fetch | tobool }};
   wbinfo.target_frame = "___wb_replay_top_frame";
 </script>
+{% if ui is defined and ui.enable_timediff %}
+<script>
+  // keep timing entries for all resources loaded by the page (the default
+  // buffer holds only 250), so the banner can list every archived resource
+  if (window.performance && window.performance.setResourceTimingBufferSize) {
+    window.performance.setResourceTimingBufferSize(10000);
+  }
+</script>
+{% endif %}
 {% if env.pywb_proxy_magic %}
 {% set whichWombat = 'wombatProxyMode.js' %}
 {% else %}
