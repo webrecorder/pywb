@@ -62,7 +62,7 @@
               class="btn btn-sm"
               :class="{active: showFullView, 'btn-outline-light': lightButtons, 'btn-outline-dark': !lightButtons}"
               :aria-pressed="(showFullView ? true : false)"
-              @click="showFullView = !showFullView"
+              @click="toggleFullView"
               :title="(showFullView ? $_('Hide calendar') : $_('Show calendar'))">
               <i class="far fa-calendar-alt"></i>
             </button>
@@ -337,6 +337,13 @@ export default {
       if (newUrl !== this.config.url) {
         const ts = this.config.timestamp === undefined ? "*" : this.config.timestamp;
         window.location.href = this.config.prefix + ts + (ts ? "/" : "") + newUrl;
+      }
+    },
+    toggleFullView() {
+      this.showFullView = !this.showFullView;
+      // calendar and resource timestamps share the space below the navbar
+      if (this.showFullView) {
+        this.showTimediffView = false;
       }
     },
     toggleTimediffView() {
