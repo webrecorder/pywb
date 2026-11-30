@@ -77,6 +77,16 @@
               <i class="far fa-chart-bar"></i>
             </button>
           </li>
+          <li class="nav-item" v-if="timediffEnabled && hasReplayFrame()">
+            <button
+              class="btn btn-sm"
+              :class="{active: showTimediffView, 'btn-outline-light': lightButtons, 'btn-outline-dark': !lightButtons}"
+              :aria-pressed="showTimediffView"
+              @click="toggleTimediffView"
+              :title="(showTimediffView ? $_('Hide resource timestamps') : $_('Show resource timestamps'))">
+              <i class="far fa-clock"></i>
+            </button>
+          </li>
           <li class="nav-item">
             <button
               class="btn btn-sm"
@@ -188,6 +198,7 @@ export default {
       msgs: [],
       showFullView: false,
       showTimelineView: false,
+      showTimediffView: false,
       maxTimelineZoomLevel: PywbPeriod.Type.day,
       config: {
         title: "",
@@ -229,6 +240,9 @@ export default {
     },
     printingEnabled() {
       return !this.config.disablePrinting;
+    },
+    timediffEnabled() {
+      return !!this.config.enableTimediff;
     },
     previousSnapshot() {
       if (!this.currentSnapshotIndex) {
@@ -311,6 +325,12 @@ export default {
       if (newUrl !== this.config.url) {
         const ts = this.config.timestamp === undefined ? "*" : this.config.timestamp;
         window.location.href = this.config.prefix + ts + (ts ? "/" : "") + newUrl;
+      }
+    },
+    toggleTimediffView() {
+      this.showTimediffView = !this.showTimediffView;
+      if (this.showTimediffView) {
+        this.showFullView = false;
       }
     },
     toggleTimelineView() {
