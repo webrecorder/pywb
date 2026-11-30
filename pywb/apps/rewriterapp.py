@@ -562,6 +562,12 @@ class RewriterApp(object):
 
         urlrewriter.rewrite_opts['ua_string'] = environ.get('HTTP_USER_AGENT')
 
+        # archived status and Content-Type, before rewriting may change them (timediff)
+        archived_headers = None
+        if record.http_headers:
+            archived_headers = (record.http_headers.get_statuscode(),
+                                record.http_headers.get_header('Content-Type'))
+
         result = content_rw(record, urlrewriter, cookie_rewriter, head_insert_func, cdx, environ)
 
         status_headers, gen, is_rw = result
@@ -600,6 +606,7 @@ class RewriterApp(object):
 
         if not is_proxy:
             self.add_csp_header(wb_url, status_headers)
+            self._add_timediff_header(cdx, status_headers, kwargs, archived_headers)
 
         response = WbResponse(status_headers, gen)
 
