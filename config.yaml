@@ -11,6 +11,7 @@ debug: true
   # navbar_color_hex: fff
   # navbar_light_buttons: true
   # disable_printing: true
+  # enable_timediff: true
 
 collections:
     all: $all
