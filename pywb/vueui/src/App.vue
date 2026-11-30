@@ -1,5 +1,5 @@
 <template>
-  <div class="app" :class="{expanded: showTimelineView || showFullView }" data-app="webrecorder-replay-app">
+  <div class="app" :class="{expanded: showTimelineView || showFullView || showTimediffView }" data-app="webrecorder-replay-app">
     <!-- Top navbar -->
     <nav
       class="navbar navbar-light navbar-expand-lg fixed-top top-navbar justify-content-center"
@@ -175,6 +175,13 @@
         </CalendarYear>
       </div>
     </div>
+
+    <!-- Resource timestamps (timediff) -->
+    <div class="card" id="timediff-card" v-if="timediffEnabled && showTimediffView">
+      <div class="card-body" id="timediff-card-body">
+        <TimediffPanel :key="timediffKey"></TimediffPanel>
+      </div>
+    </div>
     
   </div>
 </template>
@@ -183,6 +190,7 @@
 import Timeline from "./components/Timeline.vue";
 import TimelineBreadcrumbs from "./components/TimelineBreadcrumbs.vue";
 import CalendarYear from "./components/CalendarYear.vue";
+import TimediffPanel from "./components/TimediffPanel.vue";
 
 import { PywbSnapshot, PywbPeriod } from "./model.js";
 
@@ -209,7 +217,7 @@ export default {
       locales: [],
     };
   },
-  components: {Timeline, TimelineBreadcrumbs, CalendarYear},
+  components: {Timeline, TimelineBreadcrumbs, CalendarYear, TimediffPanel},
   emits: ["show-snapshot", "data-set-and-render-completed"],
   mounted: function() {
     // add empty unload event listener to make this page bfcache ineligible.
@@ -243,6 +251,10 @@ export default {
     },
     timediffEnabled() {
       return !!this.config.enableTimediff;
+    },
+    timediffKey() {
+      // reload the resource list when another page or capture is replayed
+      return this.config.url + " " + (this.currentSnapshot ? this.currentSnapshot.id : "");
     },
     previousSnapshot() {
       if (!this.currentSnapshotIndex) {
@@ -521,6 +533,13 @@ export default {
   }
 
   #calendar-card-body {
+    padding: 0;
+  }
+  #timediff-card {
+    overflow-y: auto;
+    max-height: 100%;
+  }
+  #timediff-card-body {
     padding: 0;
   }
   .strong {
