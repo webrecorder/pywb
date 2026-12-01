@@ -303,6 +303,99 @@ class JSWombatProxyRewriter(RegexRewriter):
 
 
 # =================================================================
+class JSWombatModuleRules(JSWombatProxyRules):
+
+    CHECK_LOC = ('((self.__WB_check_loc && self.__WB_check_loc(location, '
+                 '(typeof arguments !== "undefined" ? arguments : undefined))) '
+                 '|| {}).href = ')
+
+    EVAL_STR = ('WB_wombat_runEval2((_______eval_arg, isGlobal) => { '
+                'var ge = eval; return isGlobal ? ge(_______eval_arg) : '
+                'eval(_______eval_arg); }).eval(this, '
+                '(function() { return arguments })(),')
+
+    # like JSLinkAndLocationRewriterRules.JS_HTTPX, plus urls after a backtick
+    JS_HTTPX = r'(?:(?<=["\';`])https?:|(?<=["\';`]))\\{0,4}/\\{0,4}/[A-Za-z0-9:_@%.\\-]+/'
+
+    def __init__(self):
+        RxRules.__init__(self)
+
+        self.local_objs = [
+            'window',
+            'self',
+            'document',
+            'location',
+            'top',
+            'parent',
+            'frames',
+            'opener'
+        ]
+
+        local_init_func_name = '_____WB$wombat$assign$function_____'
+
+        init_func = (
+            '\nvar {0} = function(name) {{ '
+            'return (globalThis._wb_wombat && globalThis._wb_wombat.local_init && '
+            'globalThis._wb_wombat.local_init(name)) || globalThis[name]; }};\n'
+            'if (!globalThis.__WB_pmw) {{ globalThis.__WB_pmw = function(obj) '
+            '{{ this.__WB_source = obj; return this; }} }}\n'
+        ).format(local_init_func_name)
+
+        local_declares = '\n'.join(
+            'var {0} = {1}("{0}");'.format(obj, local_init_func_name)
+            for obj in self.local_objs
+        )
+
+        rules = [
+            (r'(?<!function)(?:\s|^)\beval\s*\(',
+             self.replace_prefix_from(self.EVAL_STR, 'eval'), 0),
+            (r'(?<=[=,])\s*\beval\b\s*(?![(:.$])',
+             self.replace_str('self.eval', 'eval'), 0),
+            (r'(?<=\.)postMessage\b\(', self.add_prefix('__WB_pmw(self).'), 0),
+            (r'(?<![$.])\s*\blocation\b\s*[=]\s*(?![=])',
+             self.add_suffix(self.CHECK_LOC), 0),
+            (self.JS_HTTPX, RxRules.archival_rewrite(), 0),
+        ]
+
+        self.rules = rules
+        self.regex = self.compile_rules(rules)
+
+        self.first_buff = init_func + local_declares + '\n'
+        self.last_buff = ''
+
+
+# =================================================================
+class JSWombatModuleRewriter(RegexRewriter):
+    rules_factory = JSWombatModuleRules()
+
+    def __init__(self, rewriter, extra_rules=None):
+        super(JSWombatModuleRewriter, self).__init__(rewriter, extra_rules=extra_rules)
+
+        self.first_buff = self.rules_factory.first_buff
+        self.last_buff = self.rules_factory.last_buff
+        self.local_objs = self.rules_factory.local_objs
+
+    def rewrite_complete(self, string, **kwargs):
+        if not kwargs.get('inline_attr'):
+            return super(JSWombatModuleRewriter, self).rewrite_complete(string)
+
+        if not any(obj in string for obj in self.local_objs):
+            return string
+
+        if string.startswith('javascript:'):
+            string = 'javascript:' + self.first_buff + self.rewrite(string[len('javascript:'):])
+        else:
+            string = self.first_buff + self.rewrite(string)
+
+        string += self.last_buff
+
+        return string
+
+    def final_read(self):
+        return self.last_buff
+
+
+# =================================================================
 class JSNoneRewriter(RegexRewriter):
     pass
 
