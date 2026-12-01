@@ -309,8 +309,11 @@ class JSWombatModuleRules(JSWombatProxyRules):
     MODULE_GLOBALS = ('window', 'globalThis', 'self', 'document', 'location',
                       'top', 'parent', 'frames', 'opener')
 
-    MODULE_DECL = ('import { %s } from "/static/__wb_module_decl.js";\n'
-                   % ', '.join(MODULE_GLOBALS))
+    MODULE_DECL = 'import { %s } from "%s__wb_module_decl.js";\n'
+
+    def get_module_decl(self, static_prefix):
+        return self.MODULE_DECL % (
+            ', '.join(self.MODULE_GLOBALS), static_prefix)
 
     CHECK_LOC = ('((self.__WB_check_loc && self.__WB_check_loc(location, '
                  '(typeof arguments !== "undefined" ? arguments : undefined))) '
@@ -364,7 +367,6 @@ class JSWombatModuleRules(JSWombatProxyRules):
         self.rules = rules
         self.regex = self.compile_rules(rules)
 
-        self.first_buff = self.MODULE_DECL
         self.last_buff = ''
 
 
@@ -375,7 +377,8 @@ class JSWombatModuleRewriter(RegexRewriter):
     def __init__(self, rewriter, extra_rules=None):
         super(JSWombatModuleRewriter, self).__init__(rewriter, extra_rules=extra_rules)
 
-        self.first_buff = self.rules_factory.first_buff
+        self.first_buff = self.rules_factory.get_module_decl(
+            self.url_rewriter.pywb_static_prefix)
         self.last_buff = self.rules_factory.last_buff
         self.local_objs = self.rules_factory.local_objs
 
