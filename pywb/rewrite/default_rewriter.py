@@ -87,7 +87,8 @@ class DefaultRewriter(BaseContentRewriter):
     default_content_types = {
         'html': 'text/html',
         'css': 'text/css',
-        'js': 'text/javascript'
+        'js': 'text/javascript',
+        'js-module': 'text/javascript'
     }
 
     def __init__(self, replay_mod='', config=None):

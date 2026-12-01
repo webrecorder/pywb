@@ -224,6 +224,7 @@ class TestContentRewriter(object):
     def test_rewrite_esm_mod(self, headers):
         content = ('import{t as e}from"./chunk.js";\n'
                    'export const base = "https://example.com/vite/";\n'
+                   'const m = await import("https://example.com/x.js");\n'
                    'function run() { location = "http://example.com/"; }')
 
         headers, gen, is_rw = self.rewrite_record(headers, content, ts='201701esm_')
@@ -232,21 +233,41 @@ class TestContentRewriter(object):
 
         result = b''.join(gen).decode('utf-8')
 
-        assert 'var _____WB$wombat$assign$function_____' in result
-        assert 'var window = _____WB$wombat$assign$function_____("window");' in result
-        assert '(globalThis._wb_wombat' in result
+        assert ('import { window, globalThis, self, document, location, '
+                'top, parent, frames, opener } from '
+                '"/static/__wb_module_decl.js";') in result
 
         assert 'let arguments' not in result
         assert 'let window' not in result
+        assert 'var window' not in result
 
         assert not result.lstrip().startswith('{')
         assert 'import{t as e}from"./chunk.js";' in result
         assert 'export const base' in result
 
-        assert '"http://localhost:8080/prefix/201701esm_/https://example.com/vite/"' in result
+        assert '"http://localhost:8080/prefix/201701js_/https://example.com/vite/"' in result
 
         assert '__WB_check_loc(location' in result
 
+        # dynamic import specifiers join the esm_ module identity space
+        assert 'await import("http://localhost:8080/prefix/201701esm_/https://example.com/x.js")' in result
+
+        assert is_rw
+
+    def test_rewrite_js_mod_content_detection(self, headers):
+        # client-injected module scripts arrive with js_, but the browser
+        # executes them as modules: serve with the module-safe wrapper
+        content = 'import{t as e}from"./chunk.js";\nconsole.log(e);'
+
+        headers, gen, is_rw = self.rewrite_record(headers, content, ts='201701js_')
+
+        result = b''.join(gen).decode('utf-8')
+
+        assert ('import { window, globalThis, self, document, location, '
+                'top, parent, frames, opener } from '
+                '"/static/__wb_module_decl.js";') in result
+        assert 'let arguments' not in result
+        assert 'import{t as e}from"./chunk.js";' in result
         assert is_rw
 
     def test_rewrite_cs_mod(self, headers):

@@ -355,6 +355,12 @@ class RewriterApp(object):
         # no redirects if in proxy
         redirect_to_exact = self.redirect_to_exact and not is_proxy
 
+        # es modules are identified by their url: redirecting to the exact
+        # capture timestamp would register the same module under two urls
+        # and instantiate shared modules twice (e.g. two Reacts)
+        if wb_url.mod == 'esm_':
+            redirect_to_exact = False
+
         # Check Prefer
         pref_mod, pref_applied = self._get_prefer_mod(wb_url, environ,
                                                       content_rw, is_proxy)

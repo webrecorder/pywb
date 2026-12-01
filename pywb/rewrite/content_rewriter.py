@@ -130,9 +130,20 @@ class BaseContentRewriter(object):
         if text_type == 'js' and not rwinfo.is_url_rw():
             text_type = 'js-proxy'
 
-        # esm_ modules: module-safe wrapper (strict mode)
+        # esm_ urls from the import graph are trusted module content, since
+        # modules without import or export statements can not be told apart
+        # from classic scripts by content
         if text_type == 'js' and rwinfo.url_rewriter.wburl.mod == 'esm_':
             text_type = 'js-module'
+
+        # module scripts injected client-side arrive with js_ (the src is
+        # rewritten before the type attribute is set): detect module content
+        # by peeking at the stream, like wabac.js. Only for js_ requests,
+        # since peeking claims content rewriting
+        elif text_type == 'js' and rwinfo.url_rewriter.wburl.mod == 'js_':
+            buff = rwinfo.read_and_keep(1024)
+            if rwinfo.MODULE_IMPORT_RX.match(buff) or rwinfo.MODULE_EXPORT_RX.search(buff):
+                text_type = 'js-module'
 
         rw_type = rule.get(text_type, text_type)
         rw_class = self.get_rewriter(rw_type, rwinfo)
@@ -397,6 +408,10 @@ class RewriteInfo(object):
     TAG_REGEX = re.compile(rb'^(' + b'\xef\xbb\xbf' + rb')?\s*\<')
     TAG_REGEX2 = re.compile(rb'^.*<[!]?\w+[\s>]')
     JSON_REGEX = re.compile(rb'^\s*[{[][{"]')  # if it starts with this then highly likely not HTML
+
+    MODULE_IMPORT_RX = re.compile(rb'^\s*import\s*[{"\'*]')
+    MODULE_EXPORT_RX = re.compile(
+        rb'^\s*export\s*(?:\{[\s\w,$\n]*\}|default|\*|class|const|let|var|(?:async\s+)?function)', re.M)
 
     JSONP_CONTAINS = ['callback=jQuery',
                       'callback=jsonp',

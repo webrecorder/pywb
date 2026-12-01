@@ -238,9 +238,10 @@ r"""
 >>> parse('<link rel="modulepreload" href="http://example.com/mod.mjs">')
 <link rel="modulepreload" href="/web/20131226101010esm_/http://example.com/mod.mjs">
 
-# Cloudflare Rocket Loader mangles type="module" to type="<nonce>-module"
+# Rocket Loader-mangled module types are restored so the browser executes
+# the script natively (src still esm_)
 >>> parse('<script type="f1c05bf51506f74673900207-module" src="http://example.com/mod.js"></script>')
-<script type="f1c05bf51506f74673900207-module" src="/web/20131226101010esm_/http://example.com/mod.js"></script>
+<script type="module" src="/web/20131226101010esm_/http://example.com/mod.js"></script>
 
 # other Rocket Loader-mangled types stay classic
 >>> parse('<script type="ca25460323752c42d70eba76-text/javascript" src="http://example.com/app.js"></script>')
