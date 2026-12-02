@@ -46,9 +46,11 @@ class TestWbIntegration(HttpBinLiveTests, BaseConfigTest):
 
         assert 'Collection not found: <b>blah</b>' in resp.text
 
-    def test_calendar_query(self):
-        resp = self.testapp.get('/pywb/*/iana.org')
+    def test_calendar_query(self, fmod):
+        # add fmod to test CSP in both frame and frameless modes
+        resp = self.testapp.get('/pywb/*/iana.org', fmod)
         self._assert_basic_html(resp)
+        assert 'Content-Security-Policy' not in resp.headers
         # 3 Captures + header
         #assert len(resp.html.find_all('tr')) == 4
 
@@ -56,6 +58,7 @@ class TestWbIntegration(HttpBinLiveTests, BaseConfigTest):
         # unfiltered collection
         resp = self.testapp.get('/pywb/*/http://www.iana.org/_css/2013.1/screen.css')
         self._assert_basic_html(resp)
+        assert 'Content-Security-Policy' not in resp.headers
         # 17 Captures + header
         #assert len(resp.html.find_all('tr')) == 18
 
@@ -96,7 +99,7 @@ class TestWbIntegration(HttpBinLiveTests, BaseConfigTest):
         assert '"20140127171238"' in resp.text
         assert 'http://www.iana.org/' in resp.text, resp.text
 
-        assert 'Content-Security-Policy' not in resp.headers
+        assert resp.headers.get('Content-Security-Policy') == 'frame-src \'self\''
 
     def test_replay_content_head(self, fmod):
         resp = self.head('/pywb/20140127171238{0}/http://www.iana.org/', fmod, status=200)

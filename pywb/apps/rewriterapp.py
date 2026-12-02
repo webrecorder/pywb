@@ -31,6 +31,7 @@ class RewriterApp(object):
     VIDEO_INFO_CONTENT_TYPE = 'application/vnd.youtube-dl_formats+json'
 
     DEFAULT_CSP = "default-src 'unsafe-eval' 'unsafe-inline' 'self' data: blob: mediastream: ws: wss: ; form-action 'self'"
+    FRAME_CSP = "frame-src 'self'"
 
     def __init__(self, framed_replay=False, jinja_env=None, config=None, paths=None):
         """Initialize a new instance of RewriterApp
@@ -109,6 +110,8 @@ class RewriterApp(object):
         else:
             self.csp_header = None
 
+        self.frame_csp_header = ('Content-Security-Policy', self.FRAME_CSP)
+
         # deprecated: Use X-Forwarded-Proto header instead!
         self.force_scheme = config.get('force_scheme')
 
@@ -135,6 +138,9 @@ class RewriterApp(object):
         """
         if self.csp_header and wb_url.mod == self.replay_mod:
             status_headers.headers.append(self.csp_header)
+
+        if wb_url.mod == self.frame_mod:
+            status_headers.headers.append(self.frame_csp_header)
 
     def _html_templ(self, name):
         """Returns the html file name for the supplied
@@ -630,6 +636,10 @@ class RewriterApp(object):
         if self.enable_memento and response.status_headers.statusline.startswith('200'):
             self._add_memento_links(wb_url.url, full_prefix, None, memento_ts,
                                     response.status_headers, is_timegate, is_proxy, is_memento=not is_timegate)
+
+        if not is_proxy and not wb_url.is_query():
+            self.add_csp_header(wb_url, response.status_headers)
+
         return response
 
     def _add_memento_links(self, url, full_prefix, memento_dt, memento_ts,
