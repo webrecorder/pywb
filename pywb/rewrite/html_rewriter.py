@@ -427,13 +427,6 @@ class HTMLRewriterMixin(StreamingRewriter):
                     attr_value = self._rewrite_url(attr_value, rw_mod, True)
                     self._write_attr('__wb_orig_src', ov, empty_attr=None)
 
-            elif tag == 'script' and attr_name == 'type':
-                # restore Rocket Loader-mangled module types: the browser
-                # skips the mangled type, so Rocket Loader takes over and
-                # inserts the script as classic code
-                if attr_value.lower().endswith('-module'):
-                    attr_value = 'module'
-
             elif attr_name == 'target':
                 target = attr_value
                 if target in ('_blank', '_parent', '_top'):
