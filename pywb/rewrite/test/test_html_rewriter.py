@@ -238,7 +238,7 @@ r"""
 >>> parse('<link rel="modulepreload" href="http://example.com/mod.mjs">')
 <link rel="modulepreload" href="/web/20131226101010esm_/http://example.com/mod.mjs">
 
-# Cloudflare Rocket Loader mangles type="module" to type="<nonce>-module"
+# Rocket Loader's mangled type is left alone, src still gets esm_
 >>> parse('<script type="f1c05bf51506f74673900207-module" src="http://example.com/mod.js"></script>')
 <script type="f1c05bf51506f74673900207-module" src="/web/20131226101010esm_/http://example.com/mod.js"></script>
 

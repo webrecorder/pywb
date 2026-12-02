@@ -58,7 +58,8 @@ class TestContentRewriter(object):
 
     def rewrite_record(self, headers, content, ts, url='http://example.com/',
                        prefix='http://localhost:8080/prefix/', warc_headers=None,
-                       request_url=None, is_live=None, use_js_proxy=True, environ=None):
+                       request_url=None, is_live=None, use_js_proxy=True, environ=None,
+                       pywb_static_prefix=None):
 
         record = self._create_response_record(url, headers, content, warc_headers)
 
@@ -80,7 +81,8 @@ class TestContentRewriter(object):
         else:
             rewrite_opts = {'ua_string': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/10.0 Safari/537.36'}
 
-        url_rewriter = UrlRewriter(wburl, prefix, rewrite_opts=rewrite_opts)
+        url_rewriter = UrlRewriter(wburl, prefix, rewrite_opts=rewrite_opts,
+                                   pywb_static_prefix=pywb_static_prefix)
 
         return self.content_rewriter(record, url_rewriter, cookie_rewriter=None,
                         head_insert_func=insert_func,
@@ -224,29 +226,54 @@ class TestContentRewriter(object):
     def test_rewrite_esm_mod(self, headers):
         content = ('import{t as e}from"./chunk.js";\n'
                    'export const base = "https://example.com/vite/";\n'
+                   'const m = await import("https://example.com/x.js");\n'
                    'function run() { location = "http://example.com/"; }')
 
-        headers, gen, is_rw = self.rewrite_record(headers, content, ts='201701esm_')
+        headers, gen, is_rw = self.rewrite_record(
+            headers, content, ts='201701esm_',
+            pywb_static_prefix='http://localhost:8080/prefix/static/')
 
         assert ('Content-Type', 'text/javascript') in headers.headers
 
         result = b''.join(gen).decode('utf-8')
 
-        assert 'var _____WB$wombat$assign$function_____' in result
-        assert 'var window = _____WB$wombat$assign$function_____("window");' in result
-        assert '(globalThis._wb_wombat' in result
+        assert ('import { window, globalThis, self, document, location, '
+                'top, parent, frames, opener } from '
+                '"http://localhost:8080/prefix/static/__wb_module_decl.js";') in result
 
         assert 'let arguments' not in result
         assert 'let window' not in result
+        assert 'var window' not in result
 
         assert not result.lstrip().startswith('{')
         assert 'import{t as e}from"./chunk.js";' in result
         assert 'export const base' in result
 
-        assert '"http://localhost:8080/prefix/201701esm_/https://example.com/vite/"' in result
+        assert '"http://localhost:8080/prefix/201701js_/https://example.com/vite/"' in result
 
         assert '__WB_check_loc(location' in result
 
+        # dynamic import specifiers join the esm_ module identity space
+        assert 'await import("http://localhost:8080/prefix/201701esm_/https://example.com/x.js")' in result
+
+        assert is_rw
+
+    def test_rewrite_js_mod_content_detection(self, headers):
+        # client-injected module scripts arrive with js_, but the browser
+        # executes them as modules: serve with the module-safe wrapper
+        content = 'import{t as e}from"./chunk.js";\nconsole.log(e);'
+
+        headers, gen, is_rw = self.rewrite_record(
+            headers, content, ts='201701js_',
+            pywb_static_prefix='http://localhost:8080/prefix/static/')
+
+        result = b''.join(gen).decode('utf-8')
+
+        assert ('import { window, globalThis, self, document, location, '
+                'top, parent, frames, opener } from '
+                '"http://localhost:8080/prefix/static/__wb_module_decl.js";') in result
+        assert 'let arguments' not in result
+        assert 'import{t as e}from"./chunk.js";' in result
         assert is_rw
 
     def test_rewrite_cs_mod(self, headers):

@@ -305,6 +305,16 @@ class JSWombatProxyRewriter(RegexRewriter):
 # =================================================================
 class JSWombatModuleRules(JSWombatProxyRules):
 
+    # import bindings from /static/__wb_module_decl.js, incl. globalThis
+    MODULE_GLOBALS = ('window', 'globalThis', 'self', 'document', 'location',
+                      'top', 'parent', 'frames', 'opener')
+
+    MODULE_DECL = 'import { %s } from "%s__wb_module_decl.js";\n'
+
+    def get_module_decl(self, static_prefix):
+        return self.MODULE_DECL % (
+            ', '.join(self.MODULE_GLOBALS), static_prefix)
+
     CHECK_LOC = ('((self.__WB_check_loc && self.__WB_check_loc(location, '
                  '(typeof arguments !== "undefined" ? arguments : undefined))) '
                  '|| {}).href = ')
@@ -317,34 +327,28 @@ class JSWombatModuleRules(JSWombatProxyRules):
     # like JSLinkAndLocationRewriterRules.JS_HTTPX, plus urls after a backtick
     JS_HTTPX = r'(?:(?<=["\';`])https?:|(?<=["\';`]))\\{0,4}/\\{0,4}/[A-Za-z0-9:_@%.\\-]+/'
 
+    # import/export statement urls are rewritten with esm_ to keep the
+    # module identity of the import graph (js_ would load them twice)
+    IMPORT_EXPORT_HTTP_RX = (
+        r'\b(?:import|export)\b[^;\'"`]{0,100}\bfrom\s*[\'"`]'
+        r'(?:https?:)?//[^\'"`\s]+[\'"`]'
+        r'|\bimport\s*[\'"`](?:https?:)?//[^\'"`\s]+[\'"`]'
+        r'|\bimport\s*\(\s*[\'"`](?:https?:)?//[^\'"`\s]+[\'"`]'
+    )
+
+    IMPORT_URL_RX = re.compile(r'([\'"`])((?:https?:)?//[^\'"`\s]+)\1')
+
+    def rewrite_import_spec(self, string, rewriter):
+        m = self.IMPORT_URL_RX.search(string)
+        if m:
+            rw = rewriter.rewrite(m.group(2), 'esm_')
+            return string[:m.start(2)] + rw + string[m.end(2):]
+        return string
+
     def __init__(self):
         RxRules.__init__(self)
 
-        self.local_objs = [
-            'window',
-            'self',
-            'document',
-            'location',
-            'top',
-            'parent',
-            'frames',
-            'opener'
-        ]
-
-        local_init_func_name = '_____WB$wombat$assign$function_____'
-
-        init_func = (
-            '\nvar {0} = function(name) {{ '
-            'return (globalThis._wb_wombat && globalThis._wb_wombat.local_init && '
-            'globalThis._wb_wombat.local_init(name)) || globalThis[name]; }};\n'
-            'if (!globalThis.__WB_pmw) {{ globalThis.__WB_pmw = function(obj) '
-            '{{ this.__WB_source = obj; return this; }} }}\n'
-        ).format(local_init_func_name)
-
-        local_declares = '\n'.join(
-            'var {0} = {1}("{0}");'.format(obj, local_init_func_name)
-            for obj in self.local_objs
-        )
+        self.local_objs = list(self.MODULE_GLOBALS)
 
         rules = [
             (r'(?<!function)(?:\s|^)\beval\s*\(',
@@ -354,13 +358,15 @@ class JSWombatModuleRules(JSWombatProxyRules):
             (r'(?<=\.)postMessage\b\(', self.add_prefix('__WB_pmw(self).'), 0),
             (r'(?<![$.])\s*\blocation\b\s*[=]\s*(?![=])',
              self.add_suffix(self.CHECK_LOC), 0),
-            (self.JS_HTTPX, RxRules.archival_rewrite(), 0),
+            (self.IMPORT_EXPORT_HTTP_RX, self.rewrite_import_spec, 0),
+            # other url strings may be used as classic script srcs: js_,
+            # the wrapper is decided by content detection
+            (self.JS_HTTPX, RxRules.archival_rewrite('js_'), 0),
         ]
 
         self.rules = rules
         self.regex = self.compile_rules(rules)
 
-        self.first_buff = init_func + local_declares + '\n'
         self.last_buff = ''
 
 
@@ -371,7 +377,8 @@ class JSWombatModuleRewriter(RegexRewriter):
     def __init__(self, rewriter, extra_rules=None):
         super(JSWombatModuleRewriter, self).__init__(rewriter, extra_rules=extra_rules)
 
-        self.first_buff = self.rules_factory.first_buff
+        self.first_buff = self.rules_factory.get_module_decl(
+            self.url_rewriter.pywb_static_prefix)
         self.last_buff = self.rules_factory.last_buff
         self.local_objs = self.rules_factory.local_objs
 
