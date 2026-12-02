@@ -48,7 +48,7 @@ class TestWbIntegration(HttpBinLiveTests, BaseConfigTest):
 
     def test_calendar_query(self, fmod):
         # add fmod to test CSP in both frame and frameless modes
-        resp = self.testapp.get('/pywb/*/iana.org')
+        resp = self.testapp.get('/pywb/*/iana.org', fmod)
         self._assert_basic_html(resp)
         assert 'Content-Security-Policy' not in resp.headers
         # 3 Captures + header
