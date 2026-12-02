@@ -816,7 +816,7 @@ For collections using pywb's default directory structure, add the Azure
 location to the top-level ``archive_paths`` setting::
 
     archive_paths:
-      - azure://mystorage/warcs
+      - azure://mystorage/warcs/
 
 In the example above, ``warcs`` is the container. Any archive filename and subdirectory appended by 
 pywb is treated as the blob path within that container. A complete blob URL can also include a SAS 
