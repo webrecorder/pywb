@@ -139,7 +139,6 @@ class RewriterApp(object):
         if self.csp_header and wb_url.mod == self.replay_mod:
             status_headers.headers.append(self.csp_header)
 
-        print("FRAME MOD", self.frame_mod, wb_url.mod)
         if wb_url.mod == self.frame_mod:
             status_headers.headers.append(self.frame_csp_header)
 
