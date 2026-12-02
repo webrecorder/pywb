@@ -139,6 +139,7 @@ class RewriterApp(object):
         if self.csp_header and wb_url.mod == self.replay_mod:
             status_headers.headers.append(self.csp_header)
 
+        print("FRAME MOD", self.frame_mod, wb_url.mod)
         if wb_url.mod == self.frame_mod:
             status_headers.headers.append(self.frame_csp_header)
 
@@ -631,7 +632,7 @@ class RewriterApp(object):
             self._add_memento_links(wb_url.url, full_prefix, None, memento_ts,
                                     response.status_headers, is_timegate, is_proxy, is_memento=not is_timegate)
 
-        if not is_proxy:
+        if not is_proxy and not wb_url.is_query():
             self.add_csp_header(wb_url, response.status_headers)
 
         return response
