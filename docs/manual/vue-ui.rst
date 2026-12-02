@@ -112,8 +112,6 @@ The banner reads these values with the browser's `Performance API <https://devel
 
 A resource that pywb could not find in the archive is listed as *not archived*. If the browser did not report a timestamp for a resource, it is shown as *unknown* rather than estimated. The list reflects the resources loaded when it was opened; resources loaded later, for example when scrolling, can be added with the refresh button.
 
-This feature works with server-side framed replay (the default). It is not available with ``client_side_replay``.
-
 
 Banner Colors
 ^^^^^^^^^^^^^
