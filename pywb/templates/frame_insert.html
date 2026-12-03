@@ -40,6 +40,7 @@ html, body
       navbarLightButtons: "{{ ui.navbar_light_buttons }}",
       logoHomeUrl: "{{ ui.logo_home_url }}",
       disablePrinting: "{{ ui.disable_printing }}",
+      enableTimediff: "{{ 'true' if ui.enable_timediff else '' }}",
       allLocales: allLocales
     },
     "{{ env.pywb_lang | default('en') }}",

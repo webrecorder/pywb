@@ -1,7 +1,7 @@
-(function () { /* SSR Support: Store raw CSS globally */ if (typeof globalThis !== 'undefined') { globalThis.__VITE_CSS_RAW__ = (globalThis.__VITE_CSS_RAW__ || '') + "\n.timeline {\n position: relative;\n display: flex;\n width: auto;\n height: 60px;\n margin: 5px;\n justify-content: left;\n}\n.timeline .id {\n display: inline-block;\n font-size: 30px;\n}\n.timeline .arrow {\n display: inline-block;\n width: 20px;\n font-size: 20px; /* font-size = width of arrow, as it UTF char */\n line-height: 60px;\n vertical-align: top;\n cursor: pointer;\n}\n.timeline .arrow.previous {\n}\n.timeline .arrow.next {\n}\n.timeline .arrow.disabled, .timeline .arrow.disabled:hover {\n /*color: lightgray;*/\n background-color: transparent;\n /*cursor: not-allowed;*/\n visibility: hidden;\n}\n.timeline .arrow:hover {\n background-color: antiquewhite;\n color: firebrick;\n}\n.timeline .scroll {\n position: relative;\n display: inline-block;\n width: 100%; /* */\n height: 100%;\n\n /* maker scrollable horizontally */\n overflow-x: scroll;\n overflow-y: hidden;\n white-space: nowrap;\n scroll-behavior: smooth;\n\n text-align: center;\n\n transition: background-color 500ms ease-in;\n}\n /* hide scroll bar */\n.timeline .scroll::-webkit-scrollbar {\n display: none;\n}\n /* highlight the scroll period: usually triggered from root app */\n.timeline .scroll.highlight {\n background-color: #fff7ce;\n}\n.timeline .scroll .periods {\n display: flex;\n justify-content: space-between;\n height: 100%;\n width: 100%;\n min-width: 600px;\n}\n.timeline .period {\n flex-grow: 1;\n position: relative;\n display: inline-block;\n height: 100%;\n /* line-height: 80px; /* use to center middle vertically */\n white-space: normal;\n vertical-align: top;\n text-align: center;\n background-color: transparent;\n\n transition: background-color 500ms ease-in-out;\n}\n /* 1st period period child el */\n.timeline .period:nth-child(1) {\n /*border-left: 1px solid white; !* has left border; all other periods have right border *!*/\n}\n.timeline .period:hover {\n background-color: #eeeeee;\n}\n.timeline .period.contains-current-snapshot, .timeline .period.contains-current-snapshot:hover {\n background-color: #f7def4;\n}\n\n /* empty period */\n.timeline .period.empty {\n color: #aaa;\n /*background-color: transparent;*/\n}\n /* highlighted period */\n.timeline .period.highlight {\n background-color: cyan;\n}\n.timeline .period .inner {\n display: block;\n position: absolute;\n bottom: 0;\n left: 0;\n width: 100%;\n height: 20px;\n background-color: white;\n border-top: 1px solid gray;\n white-space: nowrap;\n cursor: zoom-in;\n}\n.timeline .period .inner.has-single-snapshot {\n cursor: pointer;\n}\n.timeline .period.last-level .inner, .timeline .period.empty .inner {\n cursor: default;\n}\n.timeline .period .label {\n width: 100%;\n font-weight: bold;\n font-size: 14px;\n transition: background-color 500ms ease-in;\n}\n.timeline .period:hover .label {\n position: absolute;\n z-index: 20;\n background-color: lightgrey;\n}\n.timeline .period .histo {\n display: flex;\n position: absolute;\n top: 1px;\n left: 0;\n width: 100%;\n height: 39px;\n align-items: flex-end;\n justify-content: space-between;\n text-align: left;\n}\n.timeline .period .histo .line {\n position: relative;\n flex-grow: 1;\n display: inline-block;\n background-color: #a6cdf5;\n margin: 0;\n padding: 0;\n cursor: zoom-in;\n}\n.timeline .period .histo .line.has-single-snapshot {\n cursor: pointer;\n}\n\n /* Last level period histogram spaces things evenly */\n.timeline .period.last-level .histo {\n justify-content: space-around;\n}\n\n /* Last level period histogram lines do not grow, but are fixed width/margin */\n.timeline .period.last-level .histo .line {\n flex-grow: unset;\n width: 5px;\n margin-left: 2px;\n}\n\n /* update line color on hover*/\n.timeline .period .histo .line:hover {\n background-color: #f5a6eb;\n}\n.timeline .period .histo .line.contains-current-snapshot {\n background-color: red;\n}\n\n /* Period that contains ONE snapshot only will show snapshot info*/\n.timeline .period-tooltip {\n position: fixed;\n z-index: 100;\n /*left or right set programmatically*/\n display: block;\n background-color: white;\n border: 1px solid gray;\n padding: 2px;\n white-space: nowrap; /*no wrapping allowed*/\n}\n /*show on hover*/\n.timeline .period-tooltip.show {\n display: block;\n}\n\n\n.breadcrumbs {\n text-align: center;\n}\n.breadcrumbs .item {\n position: relative;\n display: inline;\n margin: 0 2px 0 0;\n font-size: inherit;\n}\n.breadcrumbs .count {\n /*vertical-align: middle;*/\n font-size: inherit;\n}\n.breadcrumbs .item .goto {\n display: inline-block;\n margin: 1px;\n padding: 1px;\n cursor: zoom-out;\n border-radius: 5px;\n background-color: #eeeeee;\n}\n.breadcrumbs .item .goto:hover {\n background-color: #a6cdf5;\n}\n.breadcrumbs .item .goto img {\n height: 15px;\n}\n.breadcrumbs .item.snapshot {\n display: block;\n}\n\n\n.calendar-month {\n position: relative;\n display: inline-block;\n padding: 5px;\n margin: 0;\n height: 260px;\n width: 220px;\n text-align: center;\n vertical-align: top;\n box-sizing: content-box;\n border-radius: 10px;\n}\n.calendar-month:hover {\n background-color: #F5F5F5;\n}\n.calendar-month.current {\n background-color: #fff7ce;\n}\n.calendar-month.contains-current-snapshot {\n border: solid 1px red;\n}\n.calendar-month > h3 {\n margin: 0;\n font-size: 16px;\n}\n.calendar-month > .empty {\n position: absolute;\n top: 45%;\n width: 100%;\n color: #454545;\n}\n.calendar-month .day {\n position: relative;\n display: inline-block;\n margin: 0;\n text-align: center;\n}\n.calendar-month .day.empty {\n color: #454545;\n}\n.calendar-month .day .count {\n display: none;\n position: absolute;\n bottom: 80%;\n left: 80%;\n line-height: 1; /* reset to normal */\n padding: 3px;\n border-radius: 10px;\n border-bottom-left-radius: 0;\n border: 1px solid gray;\n background-color: white;\n z-index: 30;\n white-space: nowrap;\n}\n.calendar-month .day:hover .count {\n display: block;\n}\n.calendar-month .day .size {\n position: absolute;\n box-sizing: border-box;\n background-color: rgba(166, 205, 245, .85);\n z-index: 10;\n}\n.calendar-month .day.contains-current-snapshot .size {\n background-color: rgba(255, 100, 100, .85);\n}\n.calendar-month .day .day-id {\n position: absolute;\n top: 0;\n left: 0;\n z-index: 11;\n\n display: inline-block;\n width: 100%;\n text-align: center;\n\n color: black;\n}\n.calendar-month .day .day-id.empty {\n color: #454545 !important;\n}\n.calendar-month .day:hover .size {\n border: 1px solid black;\n}\n.calendar-month .day:hover {\n cursor: zoom-in;\n}\n.calendar-month .day.empty:hover {\n cursor: not-allowed;\n}\n\n.timeline-linear[data-v-cd9252e7] {\n width: auto;\n padding: 5px;\n background-color: white;\n border: 1px solid gray;\n border-radius: 5px;\n z-index: 1100;\n}\n.timeline-linear .list[data-v-cd9252e7] {\n max-height: 80vh;\n min-height: 50px;\n overflow-x: hidden;\n overflow-y: auto;\n}\n.timeline-linear .title[data-v-cd9252e7] {\n border-bottom: 1px solid black;\n font-weight: bold;\n font-family: Arial, sans-serif;\n}\n.timeline-linear .link[data-v-cd9252e7] {\n text-decoration: underline;\n color: darkblue;\n}\n.timeline-linear .link[data-v-cd9252e7]:hover {\n color: lightseagreen;\n cursor: pointer;\n}\n.timeline-linear .current[data-v-cd9252e7] {\n background-color: deeppink;\n color: white;\n border-radius: 5px;\n}\n\n.pywb-tooltip[data-v-f5173de9] {\n position: fixed;\n top: 0;\n left: 0;\n z-index: 100;\n background-color: white;\n border: 1px solid grey;\n border-radius: 5px;\n}\n\n.full-view[data-v-f7e8c6b3] {\n display: flex;\n flex: 1;\n flex-wrap: wrap;\n z-index: 10;\n overflow-y: auto;\n width: 100%;\n background-color: white;\n padding-bottom: 1em;\n justify-content: center;\n}\n.full-view .months[data-v-f7e8c6b3] {\n display: flex;\n justify-content: center;\n flex-wrap: wrap;\n align-items: flex-start;\n}\n.full-view h2[data-v-f7e8c6b3] {\n margin: 10px 0;\n font-size: 20px;\n text-align: center;\n}\n.year-arrow[data-v-f7e8c6b3]:hover {\n cursor: pointer;\n}\n\nbody {\n padding-top: 89px !important;\n}\n.app {\n font-family: Calibri, Arial, sans-serif;\n /*border-bottom: 1px solid lightcoral;*/\n width: 100%;\n}\n.app.expanded {\n /*height: 130px;*/\n max-height: calc(100vh - 90px);\n display: flex;\n flex-direction: column;\n}\n.full-view {\n /*position: fixed;*/\n /*top: 150px;*/\n left: 0;\n}\n.navbar {\n background-color: var(--navbar-background);\n color: var(--navbar-color);\n}\n.top-navbar {\n z-index: 90;\n padding: 2px 16px 0 16px;\n}\n.top-navbar span.navbar-toggler-icon {\n margin: .25rem !important;\n}\n#logo-img {\n max-height: 40px;\n}\n.title-nav {\n margin-top: 50px;\n z-index: 80;\n}\n#secondNavbar {\n height: 24px !important;\n}\n#navbarCollapse {\n justify-content: right;\n}\n#navbarCollapse ul#toggles {\n display: flex;\n align-content: center;\n}\n#navbarCollapse:not(.show) ul#toggles li:not(:first-child) {\n margin-left: .25rem;\n}\n#navbarCollapse.show {\n padding-bottom: 1em;\n}\n#navbarCollapse.show ul#toggles li {\n margin-top: 5px;\n}\n#navbarCollapse.show ul#toggles li {\n margin-left: 0px;\n}\n.iframe iframe {\n width: 100%;\n height: 80vh;\n}\n#searchdiv {\n height: 31px;\n}\n#theurl {\n width: 250px;\n}\n@media (min-width: 576px) {\n#theurl {\n width: 350px;\n}\n}\n@media (min-width: 768px) {\n#theurl {\n width: 500px;\n}\n}\n@media (min-width: 992px) {\n#theurl {\n width: 600px;\n}\n}\n@media (min-width: 1200px) {\n#theurl {\n width: 900px;\n}\n}\n#toggles {\n align-items: center;\n}\n.breadcrumb-row {\n display: flex;\n align-items: center;\n justify-content: center;\n}\ndiv.timeline-wrap div.card {\n margin-top: 55px;\n}\n#calendar-card {\n overflow-y: auto;\n max-height: 100%;\n}\ndiv.timeline-wrap div.card-body {\n display: flex;\n align-items: center;\n justify-content: center;\n}\ndiv.timeline-wrap div.card-body div.row {\n width: 100%;\n align-items: center;\n justify-content: center;\n}\n#calendar-card-body {\n padding: 0;\n}\n.strong {\n font-weight: bold;\n}\n.hidden {\n color: var(--navbar-background);\n}\n/*$vite$:1*/"; } /* DOM Injection Support */ if (typeof document !== 'undefined' && typeof globalThis !== 'undefined') { var executeInject = function (options) { var target = (options && options.target) || document.head; if (!target) return; executeInject.cache = executeInject.cache || []; for (var i = 0; i < executeInject.cache.length; i++) { if (executeInject.cache[i].target === target) { var els = executeInject.cache[i].elements; for (var j = 0; j < els.length; j++) target.appendChild(els[j]); return; } } var newElements = []; var observer = new MutationObserver(function () { }); var obsTarget = target.nodeType === 11 ? target : (document.documentElement || document); observer.observe(obsTarget, { childList: true, subtree: true }); try { (function (document_head) { (function(){try{if(typeof document<`u`){var e=document.createElement(`style`);e.appendChild(document.createTextNode(`.timeline { position: relative; display: flex; width: auto; height: 60px; margin: 5px; justify-content: left;}.timeline .id { display: inline-block; font-size: 30px;}.timeline .arrow { display: inline-block; width: 20px; font-size: 20px; /* font-size = width of arrow, as it UTF char */ line-height: 60px; vertical-align: top; cursor: pointer;}.timeline .arrow.previous {}.timeline .arrow.next {}.timeline .arrow.disabled, .timeline .arrow.disabled:hover { /*color: lightgray;*/ background-color: transparent; /*cursor: not-allowed;*/ visibility: hidden;}.timeline .arrow:hover { background-color: antiquewhite; color: firebrick;}.timeline .scroll { position: relative; display: inline-block; width: 100%; /* */ height: 100%; /* maker scrollable horizontally */ overflow-x: scroll; overflow-y: hidden; white-space: nowrap; scroll-behavior: smooth; text-align: center; transition: background-color 500ms ease-in;} /* hide scroll bar */.timeline .scroll::-webkit-scrollbar { display: none;} /* highlight the scroll period: usually triggered from root app */.timeline .scroll.highlight { background-color: #fff7ce;}.timeline .scroll .periods { display: flex; justify-content: space-between; height: 100%; width: 100%; min-width: 600px;}.timeline .period { flex-grow: 1; position: relative; display: inline-block; height: 100%; /* line-height: 80px; /* use to center middle vertically */ white-space: normal; vertical-align: top; text-align: center; background-color: transparent; transition: background-color 500ms ease-in-out;} /* 1st period period child el */.timeline .period:nth-child(1) { /*border-left: 1px solid white; !* has left border; all other periods have right border *!*/}.timeline .period:hover { background-color: #eeeeee;}.timeline .period.contains-current-snapshot, .timeline .period.contains-current-snapshot:hover { background-color: #f7def4;} /* empty period */.timeline .period.empty { color: #aaa; /*background-color: transparent;*/} /* highlighted period */.timeline .period.highlight { background-color: cyan;}.timeline .period .inner { display: block; position: absolute; bottom: 0; left: 0; width: 100%; height: 20px; background-color: white; border-top: 1px solid gray; white-space: nowrap; cursor: zoom-in;}.timeline .period .inner.has-single-snapshot { cursor: pointer;}.timeline .period.last-level .inner, .timeline .period.empty .inner { cursor: default;}.timeline .period .label { width: 100%; font-weight: bold; font-size: 14px; transition: background-color 500ms ease-in;}.timeline .period:hover .label { position: absolute; z-index: 20; background-color: lightgrey;}.timeline .period .histo { display: flex; position: absolute; top: 1px; left: 0; width: 100%; height: 39px; align-items: flex-end; justify-content: space-between; text-align: left;}.timeline .period .histo .line { position: relative; flex-grow: 1; display: inline-block; background-color: #a6cdf5; margin: 0; padding: 0; cursor: zoom-in;}.timeline .period .histo .line.has-single-snapshot { cursor: pointer;} /* Last level period histogram spaces things evenly */.timeline .period.last-level .histo { justify-content: space-around;} /* Last level period histogram lines do not grow, but are fixed width/margin */.timeline .period.last-level .histo .line { flex-grow: unset; width: 5px; margin-left: 2px;} /* update line color on hover*/.timeline .period .histo .line:hover { background-color: #f5a6eb;}.timeline .period .histo .line.contains-current-snapshot { background-color: red;} /* Period that contains ONE snapshot only will show snapshot info*/.timeline .period-tooltip { position: fixed; z-index: 100; /*left or right set programmatically*/ display: block; background-color: white; border: 1px solid gray; padding: 2px; white-space: nowrap; /*no wrapping allowed*/} /*show on hover*/.timeline .period-tooltip.show { display: block;}.breadcrumbs { text-align: center;}.breadcrumbs .item { position: relative; display: inline; margin: 0 2px 0 0; font-size: inherit;}.breadcrumbs .count { /*vertical-align: middle;*/ font-size: inherit;}.breadcrumbs .item .goto { display: inline-block; margin: 1px; padding: 1px; cursor: zoom-out; border-radius: 5px; background-color: #eeeeee;}.breadcrumbs .item .goto:hover { background-color: #a6cdf5;}.breadcrumbs .item .goto img { height: 15px;}.breadcrumbs .item.snapshot { display: block;}.calendar-month { position: relative; display: inline-block; padding: 5px; margin: 0; height: 260px; width: 220px; text-align: center; vertical-align: top; box-sizing: content-box; border-radius: 10px;}.calendar-month:hover { background-color: #F5F5F5;}.calendar-month.current { background-color: #fff7ce;}.calendar-month.contains-current-snapshot { border: solid 1px red;}.calendar-month > h3 { margin: 0; font-size: 16px;}.calendar-month > .empty { position: absolute; top: 45%; width: 100%; color: #454545;}.calendar-month .day { position: relative; display: inline-block; margin: 0; text-align: center;}.calendar-month .day.empty { color: #454545;}.calendar-month .day .count { display: none; position: absolute; bottom: 80%; left: 80%; line-height: 1; /* reset to normal */ padding: 3px; border-radius: 10px; border-bottom-left-radius: 0; border: 1px solid gray; background-color: white; z-index: 30; white-space: nowrap;}.calendar-month .day:hover .count { display: block;}.calendar-month .day .size { position: absolute; box-sizing: border-box; background-color: rgba(166, 205, 245, .85); z-index: 10;}.calendar-month .day.contains-current-snapshot .size { background-color: rgba(255, 100, 100, .85);}.calendar-month .day .day-id { position: absolute; top: 0; left: 0; z-index: 11; display: inline-block; width: 100%; text-align: center; color: black;}.calendar-month .day .day-id.empty { color: #454545 !important;}.calendar-month .day:hover .size { border: 1px solid black;}.calendar-month .day:hover { cursor: zoom-in;}.calendar-month .day.empty:hover { cursor: not-allowed;}.timeline-linear[data-v-cd9252e7] { width: auto; padding: 5px; background-color: white; border: 1px solid gray; border-radius: 5px; z-index: 1100;}.timeline-linear .list[data-v-cd9252e7] { max-height: 80vh; min-height: 50px; overflow-x: hidden; overflow-y: auto;}.timeline-linear .title[data-v-cd9252e7] { border-bottom: 1px solid black; font-weight: bold; font-family: Arial, sans-serif;}.timeline-linear .link[data-v-cd9252e7] { text-decoration: underline; color: darkblue;}.timeline-linear .link[data-v-cd9252e7]:hover { color: lightseagreen; cursor: pointer;}.timeline-linear .current[data-v-cd9252e7] { background-color: deeppink; color: white; border-radius: 5px;}.pywb-tooltip[data-v-f5173de9] { position: fixed; top: 0; left: 0; z-index: 100; background-color: white; border: 1px solid grey; border-radius: 5px;}.full-view[data-v-f7e8c6b3] { display: flex; flex: 1; flex-wrap: wrap; z-index: 10; overflow-y: auto; width: 100%; background-color: white; padding-bottom: 1em; justify-content: center;}.full-view .months[data-v-f7e8c6b3] { display: flex; justify-content: center; flex-wrap: wrap; align-items: flex-start;}.full-view h2[data-v-f7e8c6b3] { margin: 10px 0; font-size: 20px; text-align: center;}.year-arrow[data-v-f7e8c6b3]:hover { cursor: pointer;}body { padding-top: 89px !important;}.app { font-family: Calibri, Arial, sans-serif; /*border-bottom: 1px solid lightcoral;*/ width: 100%;}.app.expanded { /*height: 130px;*/ max-height: calc(100vh - 90px); display: flex; flex-direction: column;}.full-view { /*position: fixed;*/ /*top: 150px;*/ left: 0;}.navbar { background-color: var(--navbar-background); color: var(--navbar-color);}.top-navbar { z-index: 90; padding: 2px 16px 0 16px;}.top-navbar span.navbar-toggler-icon { margin: .25rem !important;}#logo-img { max-height: 40px;}.title-nav { margin-top: 50px; z-index: 80;}#secondNavbar { height: 24px !important;}#navbarCollapse { justify-content: right;}#navbarCollapse ul#toggles { display: flex; align-content: center;}#navbarCollapse:not(.show) ul#toggles li:not(:first-child) { margin-left: .25rem;}#navbarCollapse.show { padding-bottom: 1em;}#navbarCollapse.show ul#toggles li { margin-top: 5px;}#navbarCollapse.show ul#toggles li { margin-left: 0px;}.iframe iframe { width: 100%; height: 80vh;}#searchdiv { height: 31px;}#theurl { width: 250px;}@media (min-width: 576px) {#theurl { width: 350px;}}@media (min-width: 768px) {#theurl { width: 500px;}}@media (min-width: 992px) {#theurl { width: 600px;}}@media (min-width: 1200px) {#theurl { width: 900px;}}#toggles { align-items: center;}.breadcrumb-row { display: flex; align-items: center; justify-content: center;}div.timeline-wrap div.card { margin-top: 55px;}#calendar-card { overflow-y: auto; max-height: 100%;}div.timeline-wrap div.card-body { display: flex; align-items: center; justify-content: center;}div.timeline-wrap div.card-body div.row { width: 100%; align-items: center; justify-content: center;}#calendar-card-body { padding: 0;}.strong { font-weight: bold;}.hidden { color: var(--navbar-background);}/*$vite$:1*/`)),document_head.appendChild(e)}}catch(e){console.error(`vite-plugin-css-injected-by-js`,e)}})(); })(target); } finally { var records = observer.takeRecords(); globalThis.__VITE_CSS_ELS__ = globalThis.__VITE_CSS_ELS__ || []; for (var i = 0; i < records.length; i++) { for (var j = 0; j < records[i].addedNodes.length; j++) { var node = records[i].addedNodes[j]; newElements.push(node); globalThis.__VITE_CSS_ELS__.push({ target: target, el: node }); } } observer.disconnect(); } executeInject.cache.push({ target: target, elements: newElements }); }; globalThis.__VITE_CSS_QUEUE__ = globalThis.__VITE_CSS_QUEUE__ || []; globalThis.__VITE_CSS_QUEUE__.push(executeInject); } })();
+(function () { var __vite_css_injected_by_js__ = "\n.timeline {\n position: relative;\n display: flex;\n width: auto;\n height: 60px;\n margin: 5px;\n justify-content: left;\n}\n.timeline .id {\n display: inline-block;\n font-size: 30px;\n}\n.timeline .arrow {\n display: inline-block;\n width: 20px;\n font-size: 20px; /* font-size = width of arrow, as it UTF char */\n line-height: 60px;\n vertical-align: top;\n cursor: pointer;\n}\n.timeline .arrow.previous {\n}\n.timeline .arrow.next {\n}\n.timeline .arrow.disabled, .timeline .arrow.disabled:hover {\n /*color: lightgray;*/\n background-color: transparent;\n /*cursor: not-allowed;*/\n visibility: hidden;\n}\n.timeline .arrow:hover {\n background-color: antiquewhite;\n color: firebrick;\n}\n.timeline .scroll {\n position: relative;\n display: inline-block;\n width: 100%; /* */\n height: 100%;\n\n /* maker scrollable horizontally */\n overflow-x: scroll;\n overflow-y: hidden;\n white-space: nowrap;\n scroll-behavior: smooth;\n\n text-align: center;\n\n transition: background-color 500ms ease-in;\n}\n /* hide scroll bar */\n.timeline .scroll::-webkit-scrollbar {\n display: none;\n}\n /* highlight the scroll period: usually triggered from root app */\n.timeline .scroll.highlight {\n background-color: #fff7ce;\n}\n.timeline .scroll .periods {\n display: flex;\n justify-content: space-between;\n height: 100%;\n width: 100%;\n min-width: 600px;\n}\n.timeline .period {\n flex-grow: 1;\n position: relative;\n display: inline-block;\n height: 100%;\n /* line-height: 80px; /* use to center middle vertically */\n white-space: normal;\n vertical-align: top;\n text-align: center;\n background-color: transparent;\n\n transition: background-color 500ms ease-in-out;\n}\n /* 1st period period child el */\n.timeline .period:nth-child(1) {\n /*border-left: 1px solid white; !* has left border; all other periods have right border *!*/\n}\n.timeline .period:hover {\n background-color: #eeeeee;\n}\n.timeline .period.contains-current-snapshot, .timeline .period.contains-current-snapshot:hover {\n background-color: #f7def4;\n}\n\n /* empty period */\n.timeline .period.empty {\n color: #aaa;\n /*background-color: transparent;*/\n}\n /* highlighted period */\n.timeline .period.highlight {\n background-color: cyan;\n}\n.timeline .period .inner {\n display: block;\n position: absolute;\n bottom: 0;\n left: 0;\n width: 100%;\n height: 20px;\n background-color: white;\n border-top: 1px solid gray;\n white-space: nowrap;\n cursor: zoom-in;\n}\n.timeline .period .inner.has-single-snapshot {\n cursor: pointer;\n}\n.timeline .period.last-level .inner, .timeline .period.empty .inner {\n cursor: default;\n}\n.timeline .period .label {\n width: 100%;\n font-weight: bold;\n font-size: 14px;\n transition: background-color 500ms ease-in;\n}\n.timeline .period:hover .label {\n position: absolute;\n z-index: 20;\n background-color: lightgrey;\n}\n.timeline .period .histo {\n display: flex;\n position: absolute;\n top: 1px;\n left: 0;\n width: 100%;\n height: 39px;\n align-items: flex-end;\n justify-content: space-between;\n text-align: left;\n}\n.timeline .period .histo .line {\n position: relative;\n flex-grow: 1;\n display: inline-block;\n background-color: #a6cdf5;\n margin: 0;\n padding: 0;\n cursor: zoom-in;\n}\n.timeline .period .histo .line.has-single-snapshot {\n cursor: pointer;\n}\n\n /* Last level period histogram spaces things evenly */\n.timeline .period.last-level .histo {\n justify-content: space-around;\n}\n\n /* Last level period histogram lines do not grow, but are fixed width/margin */\n.timeline .period.last-level .histo .line {\n flex-grow: unset;\n width: 5px;\n margin-left: 2px;\n}\n\n /* update line color on hover*/\n.timeline .period .histo .line:hover {\n background-color: #f5a6eb;\n}\n.timeline .period .histo .line.contains-current-snapshot {\n background-color: red;\n}\n\n /* Period that contains ONE snapshot only will show snapshot info*/\n.timeline .period-tooltip {\n position: fixed;\n z-index: 100;\n /*left or right set programmatically*/\n display: block;\n background-color: white;\n border: 1px solid gray;\n padding: 2px;\n white-space: nowrap; /*no wrapping allowed*/\n}\n /*show on hover*/\n.timeline .period-tooltip.show {\n display: block;\n}\n\n\n.breadcrumbs {\n text-align: center;\n}\n.breadcrumbs .item {\n position: relative;\n display: inline;\n margin: 0 2px 0 0;\n font-size: inherit;\n}\n.breadcrumbs .count {\n /*vertical-align: middle;*/\n font-size: inherit;\n}\n.breadcrumbs .item .goto {\n display: inline-block;\n margin: 1px;\n padding: 1px;\n cursor: zoom-out;\n border-radius: 5px;\n background-color: #eeeeee;\n}\n.breadcrumbs .item .goto:hover {\n background-color: #a6cdf5;\n}\n.breadcrumbs .item .goto img {\n height: 15px;\n}\n.breadcrumbs .item.snapshot {\n display: block;\n}\n\n\n.calendar-month {\n position: relative;\n display: inline-block;\n padding: 5px;\n margin: 0;\n height: 260px;\n width: 220px;\n text-align: center;\n vertical-align: top;\n box-sizing: content-box;\n border-radius: 10px;\n}\n.calendar-month:hover {\n background-color: #F5F5F5;\n}\n.calendar-month.current {\n background-color: #fff7ce;\n}\n.calendar-month.contains-current-snapshot {\n border: solid 1px red;\n}\n.calendar-month > h3 {\n margin: 0;\n font-size: 16px;\n}\n.calendar-month > .empty {\n position: absolute;\n top: 45%;\n width: 100%;\n color: #454545;\n}\n.calendar-month .day {\n position: relative;\n display: inline-block;\n margin: 0;\n text-align: center;\n}\n.calendar-month .day.empty {\n color: #454545;\n}\n.calendar-month .day .count {\n display: none;\n position: absolute;\n bottom: 80%;\n left: 80%;\n line-height: 1; /* reset to normal */\n padding: 3px;\n border-radius: 10px;\n border-bottom-left-radius: 0;\n border: 1px solid gray;\n background-color: white;\n z-index: 30;\n white-space: nowrap;\n}\n.calendar-month .day:hover .count {\n display: block;\n}\n.calendar-month .day .size {\n position: absolute;\n box-sizing: border-box;\n background-color: rgba(166, 205, 245, .85);\n z-index: 10;\n}\n.calendar-month .day.contains-current-snapshot .size {\n background-color: rgba(255, 100, 100, .85);\n}\n.calendar-month .day .day-id {\n position: absolute;\n top: 0;\n left: 0;\n z-index: 11;\n\n display: inline-block;\n width: 100%;\n text-align: center;\n\n color: black;\n}\n.calendar-month .day .day-id.empty {\n color: #454545 !important;\n}\n.calendar-month .day:hover .size {\n border: 1px solid black;\n}\n.calendar-month .day:hover {\n cursor: zoom-in;\n}\n.calendar-month .day.empty:hover {\n cursor: not-allowed;\n}\n\n.timeline-linear[data-v-cd9252e7] {\n width: auto;\n padding: 5px;\n background-color: white;\n border: 1px solid gray;\n border-radius: 5px;\n z-index: 1100;\n}\n.timeline-linear .list[data-v-cd9252e7] {\n max-height: 80vh;\n min-height: 50px;\n overflow-x: hidden;\n overflow-y: auto;\n}\n.timeline-linear .title[data-v-cd9252e7] {\n border-bottom: 1px solid black;\n font-weight: bold;\n font-family: Arial, sans-serif;\n}\n.timeline-linear .link[data-v-cd9252e7] {\n text-decoration: underline;\n color: darkblue;\n}\n.timeline-linear .link[data-v-cd9252e7]:hover {\n color: lightseagreen;\n cursor: pointer;\n}\n.timeline-linear .current[data-v-cd9252e7] {\n background-color: deeppink;\n color: white;\n border-radius: 5px;\n}\n\n.pywb-tooltip[data-v-f5173de9] {\n position: fixed;\n top: 0;\n left: 0;\n z-index: 100;\n background-color: white;\n border: 1px solid grey;\n border-radius: 5px;\n}\n\n.full-view[data-v-f7e8c6b3] {\n display: flex;\n flex: 1;\n flex-wrap: wrap;\n z-index: 10;\n overflow-y: auto;\n width: 100%;\n background-color: white;\n padding-bottom: 1em;\n justify-content: center;\n}\n.full-view .months[data-v-f7e8c6b3] {\n display: flex;\n justify-content: center;\n flex-wrap: wrap;\n align-items: flex-start;\n}\n.full-view h2[data-v-f7e8c6b3] {\n margin: 10px 0;\n font-size: 20px;\n text-align: center;\n}\n.year-arrow[data-v-f7e8c6b3]:hover {\n cursor: pointer;\n}\n\n.timediff {\n padding: 0.5rem 1rem;\n font-size: 0.875rem;\n}\n.timediff-summary {\n display: flex;\n flex-wrap: wrap;\n align-items: center;\n margin-bottom: 0.5rem;\n}\n.timediff-table {\n margin-bottom: 0;\n}\n.timediff-table td.timediff-diff,\n .timediff-table td.timediff-ts,\n .timediff-table td.timediff-mime {\n white-space: nowrap;\n}\n.timediff-table td.timediff-url {\n word-break: break-all;\n}\n.timediff-before {\n color: #0e6e7e;\n}\n.timediff-after {\n color: #a4161a;\n}\n.timediff-unknown {\n color: #6c757d;\n font-style: italic;\n}\n\nbody {\n padding-top: 89px !important;\n}\n.app {\n font-family: Calibri, Arial, sans-serif;\n /*border-bottom: 1px solid lightcoral;*/\n width: 100%;\n}\n.app.expanded {\n /*height: 130px;*/\n max-height: calc(100vh - 90px);\n display: flex;\n flex-direction: column;\n}\n.full-view {\n /*position: fixed;*/\n /*top: 150px;*/\n left: 0;\n}\n.navbar {\n background-color: var(--navbar-background);\n color: var(--navbar-color);\n}\n.top-navbar {\n z-index: 90;\n padding: 2px 16px 0 16px;\n}\n.top-navbar span.navbar-toggler-icon {\n margin: .25rem !important;\n}\n#logo-img {\n max-height: 40px;\n}\n.title-nav {\n margin-top: 50px;\n z-index: 80;\n}\n#secondNavbar {\n height: 24px !important;\n}\n#navbarCollapse {\n justify-content: right;\n}\n#navbarCollapse ul#toggles {\n display: flex;\n align-content: center;\n}\n#navbarCollapse:not(.show) ul#toggles li:not(:first-child) {\n margin-left: .25rem;\n}\n#navbarCollapse.show {\n padding-bottom: 1em;\n}\n#navbarCollapse.show ul#toggles li {\n margin-top: 5px;\n}\n#navbarCollapse.show ul#toggles li {\n margin-left: 0px;\n}\n.iframe iframe {\n width: 100%;\n height: 80vh;\n}\n#searchdiv {\n height: 31px;\n}\n#theurl {\n width: 250px;\n}\n@media (min-width: 576px) {\n#theurl {\n width: 350px;\n}\n}\n@media (min-width: 768px) {\n#theurl {\n width: 500px;\n}\n}\n@media (min-width: 992px) {\n#theurl {\n width: 600px;\n}\n}\n@media (min-width: 1200px) {\n#theurl {\n width: 900px;\n}\n}\n#toggles {\n align-items: center;\n}\n.breadcrumb-row {\n display: flex;\n align-items: center;\n justify-content: center;\n}\ndiv.timeline-wrap div.card {\n margin-top: 55px;\n}\n#calendar-card {\n overflow-y: auto;\n max-height: 100%;\n}\ndiv.timeline-wrap div.card-body {\n display: flex;\n align-items: center;\n justify-content: center;\n}\ndiv.timeline-wrap div.card-body div.row {\n width: 100%;\n align-items: center;\n justify-content: center;\n}\n#calendar-card-body {\n padding: 0;\n}\n#timediff-card {\n overflow-y: auto;\n max-height: 100%;\n}\n#timediff-card-body {\n padding: 0;\n}\n.strong {\n font-weight: bold;\n}\n.hidden {\n color: var(--navbar-background);\n}\n/*$vite$:1*/"; /* SSR Support: Store raw CSS globally */ if (typeof globalThis !== 'undefined') { globalThis.__VITE_CSS_RAW__ = (globalThis.__VITE_CSS_RAW__ || '') + __vite_css_injected_by_js__; } /* DOM Injection Support */ if (typeof document !== 'undefined' && typeof globalThis !== 'undefined') { var executeInject = function (options) { var target = (options && options.target) || document.head; if (!target) return; executeInject.cache = executeInject.cache || []; for (var i = 0; i < executeInject.cache.length; i++) { if (executeInject.cache[i].target === target) { var els = executeInject.cache[i].elements; for (var j = 0; j < els.length; j++) target.appendChild(els[j]); return; } } var newElements = []; var observer = new MutationObserver(function () { }); var obsTarget = target.nodeType === 11 ? target : (document.documentElement || document); observer.observe(obsTarget, { childList: true, subtree: true }); try { (function (document_head) { (function(){try{if(typeof document<`u`){var e=document.createElement(`style`);e.appendChild(document.createTextNode(__vite_css_injected_by_js__)),document_head.appendChild(e)}}catch(e){console.error(`vite-plugin-css-injected-by-js`,e)}})(); })(target); } finally { var records = observer.takeRecords(); globalThis.__VITE_CSS_ELS__ = globalThis.__VITE_CSS_ELS__ || []; for (var i = 0; i < records.length; i++) { for (var j = 0; j < records[i].addedNodes.length; j++) { var node = records[i].addedNodes[j]; newElements.push(node); globalThis.__VITE_CSS_ELS__.push({ target: target, el: node }); } } observer.disconnect(); } executeInject.cache.push({ target: target, elements: newElements }); }; globalThis.__VITE_CSS_QUEUE__ = globalThis.__VITE_CSS_QUEUE__ || []; globalThis.__VITE_CSS_QUEUE__.push(executeInject); } })();
 var VueUI = (function(exports) {
 	Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
-	//#region src/i18n.js
+	// src/i18n.js
 	var PywbI18N = class PywbI18N {
 		static #locale = "";
 		static getLocale() {
@@ -60,8 +60,7 @@ var VueUI = (function(exports) {
 			return this.getText(id, embeddedVariableStrings);
 		}
 	};
-	//#endregion
-	//#region src/model.js
+	// src/model.js
 	var PywbPeriodIdDelimiter = "-";
 	function PywbData(rawSnaps) {
 		const allTimePeriod = new PywbPeriod({
@@ -474,8 +473,7 @@ var VueUI = (function(exports) {
 		if (this.type === type) return this;
 		else if (this.type > type) return this.getParents()[type];
 	};
-	//#endregion
-	//#region node_modules/@vue/shared/dist/shared.esm-bundler.js
+	// node_modules/@vue/shared/dist/shared.esm-bundler.js
 	function makeMap(str) {
 		const map = Object.create(null);
 		for (const key of str.split(",")) map[key] = 1;
@@ -587,9 +585,8 @@ var VueUI = (function(exports) {
 		}
 		return res.trim();
 	}
-	var specialBooleanAttrs = `itemscope,allowfullscreen,formnovalidate,ismap,nomodule,novalidate,readonly`;
+	var specialBooleanAttrs = `itemscope,allowfullscreen,formnovalidate,ismap,nomodule,novalidate,playsinline,readonly`;
 	var isSpecialBooleanAttr = makeMap(specialBooleanAttrs);
-	var isBooleanAttr = makeMap(specialBooleanAttrs + `,async,autofocus,autoplay,controls,default,defer,disabled,inert,loop,open,required,reversed,scoped,seamless,checked,muted,multiple,selected`);
 	function includeBooleanAttr(value) {
 		return !!value || value === "";
 	}
@@ -680,8 +677,7 @@ var VueUI = (function(exports) {
 		var _a;
 		return isSymbol(v) ? `Symbol(${(_a = v.description) != null ? _a : i})` : v;
 	};
-	//#endregion
-	//#region node_modules/@vue/reactivity/dist/reactivity.esm-bundler.js
+	// node_modules/@vue/reactivity/dist/reactivity.esm-bundler.js
 	var activeEffectScope;
 	var EffectScope = class {
 		constructor(detached = false) {
@@ -1261,16 +1257,32 @@ var VueUI = (function(exports) {
 	};
 	function iterator(self, method, wrapValue) {
 		const arr = shallowReadArray(self);
-		const iter = arr[method]();
+		const methodFn = arr[method];
+		const iter = methodFn.call(arr);
 		if (arr !== self && !isShallow(self)) {
+			if (iter[Symbol.toStringTag] === "Array Iterator") {
+				const wrapped = Object.create(Object.getPrototypeOf(iter));
+				wrapped.next = () => wrapResult(iter.next(), wrapValue);
+				if (methodFn !== arrayProto[method]) Object.defineProperties(wrapped, {
+					return: { get() {
+						const fn = iter.return;
+						return typeof fn === "function" ? fn.bind(iter) : fn;
+					} },
+					throw: { get() {
+						const fn = iter.throw;
+						return typeof fn === "function" ? fn.bind(iter) : fn;
+					} }
+				});
+				return wrapped;
+			}
 			iter._next = iter.next;
-			iter.next = () => {
-				const result = iter._next();
-				if (!result.done) result.value = wrapValue(result.value);
-				return result;
-			};
+			iter.next = () => wrapResult(iter._next(), wrapValue);
 		}
 		return iter;
+	}
+	function wrapResult(result, wrapValue) {
+		if (!result.done) result.value = wrapValue(result.value);
+		return result;
 	}
 	var arrayProto = Array.prototype;
 	function apply(self, method, fn, thisArg, wrappedRetFn, args) {
@@ -1574,6 +1586,7 @@ var VueUI = (function(exports) {
 		return (target, key, receiver) => {
 			if (key === "__v_isReactive") return !isReadonly2;
 			else if (key === "__v_isReadonly") return isReadonly2;
+			else if (key === "__v_isShallow") return shallow;
 			else if (key === "__v_raw") return target;
 			return Reflect.get(hasOwn(instrumentations, key) && key in target ? instrumentations : target, key, receiver);
 		};
@@ -1773,9 +1786,11 @@ var VueUI = (function(exports) {
 		if (once && cb) {
 			const _cb = cb;
 			cb = (...args) => {
-				const res = _cb(...args);
-				watchHandle();
-				return res;
+				try {
+					return _cb(...args);
+				} finally {
+					watchHandle();
+				}
 			};
 		}
 		let oldValue = isMultiSource ? new Array(source.length).fill(INITIAL_WATCHER_VALUE) : INITIAL_WATCHER_VALUE;
@@ -1784,10 +1799,11 @@ var VueUI = (function(exports) {
 			if (cb) {
 				const newValue = effect.run();
 				if (immediateFirstRun || deep || forceTrigger || (isMultiSource ? newValue.some((v, i) => hasChanged(v, oldValue[i])) : hasChanged(newValue, oldValue))) {
-					if (cleanup) cleanup();
 					const currentWatcher = activeWatcher;
-					activeWatcher = effect;
+					pauseTracking();
 					try {
+						if (cleanup) cleanup();
+						activeWatcher = effect;
 						const args = [
 							newValue,
 							oldValue === INITIAL_WATCHER_VALUE ? void 0 : isMultiSource && oldValue[0] === INITIAL_WATCHER_VALUE ? [] : oldValue,
@@ -1797,6 +1813,7 @@ var VueUI = (function(exports) {
 						call ? call(cb, 3, args) : cb(...args);
 					} finally {
 						activeWatcher = currentWatcher;
+						resetTracking();
 					}
 				}
 			} else effect.run();
@@ -1840,8 +1857,7 @@ var VueUI = (function(exports) {
 		}
 		return value;
 	}
-	//#endregion
-	//#region node_modules/@vue/runtime-core/dist/runtime-core.esm-bundler.js
+	// node_modules/@vue/runtime-core/dist/runtime-core.esm-bundler.js
 	function callWithErrorHandling(fn, instance, type, args) {
 		try {
 			return args ? fn(...args) : fn();
@@ -1940,23 +1956,33 @@ var VueUI = (function(exports) {
 		} else for (let i = 0; i < cb.length; i++) pendingPostFlushCbs.push(cb[i]);
 		queueFlush();
 	}
-	function flushPreFlushCbs(instance, seen, i = flushIndex + 1) {
+	function flushPreFlushCbs(instance, minUid, seen, i = flushIndex + 1) {
 		for (; i < queue.length; i++) {
 			const cb = queue[i];
 			if (cb && cb.flags & 2) {
-				if (instance && cb.id !== instance.uid) continue;
+				if (instance && cb.id !== instance.uid || minUid !== void 0 && !(cb.id >= minUid)) continue;
 				queue.splice(i, 1);
-				i--;
+				i = instance ? i - 1 : flushIndex;
 				if (cb.flags & 4) cb.flags &= -2;
 				cb();
 				if (!(cb.flags & 4)) cb.flags &= -2;
 			}
 		}
 	}
-	function flushPostFlushCbs(seen) {
+	function flushPostFlushCbs(seen, skip, minUid = 0) {
 		if (pendingPostFlushCbs.length) {
-			const deduped = [...new Set(pendingPostFlushCbs)].sort((a, b) => getId(a) - getId(b));
-			pendingPostFlushCbs.length = 0;
+			let cbs = pendingPostFlushCbs;
+			let kept = 0;
+			if (skip) {
+				cbs = [];
+				for (let i = 0; i < pendingPostFlushCbs.length; i++) {
+					const cb = pendingPostFlushCbs[i];
+					if (cb.i !== void 0 ? !cb.i || cb.i.uid < minUid : skip.has(cb)) pendingPostFlushCbs[kept++] = cb;
+					else cbs.push(cb);
+				}
+			}
+			const deduped = [...new Set(cbs)].sort((a, b) => getId(a) - getId(b));
+			pendingPostFlushCbs.length = kept;
 			if (activePostFlushCbs) {
 				for (let i = 0; i < deduped.length; i++) activePostFlushCbs.push(deduped[i]);
 				return;
@@ -1970,6 +1996,22 @@ var VueUI = (function(exports) {
 			}
 			activePostFlushCbs = null;
 			postFlushIndex = 0;
+		}
+	}
+	var isFlushing = false;
+	function flushOnAppMount(fn, minUid) {
+		if (isFlushing) {
+			fn();
+			return;
+		}
+		const queued = minUid === void 0 ? void 0 : new Set(pendingPostFlushCbs);
+		fn();
+		isFlushing = true;
+		try {
+			flushPreFlushCbs(void 0, minUid);
+			flushPostFlushCbs(void 0, queued, minUid);
+		} finally {
+			isFlushing = false;
 		}
 	}
 	var getId = (job) => job.id == null ? job.flags & 2 ? -1 : Infinity : job.id;
@@ -2116,6 +2158,7 @@ var VueUI = (function(exports) {
 		baseWatchOptions.call = (fn, type, args) => callWithAsyncErrorHandling(fn, instance, type, args);
 		let isPre = false;
 		if (flush === "post") baseWatchOptions.scheduler = (job) => {
+			job.i = instance;
 			queuePostRenderEffect(job, instance && instance.suspense);
 		};
 		else if (flush !== "sync") {
@@ -2197,7 +2240,21 @@ var VueUI = (function(exports) {
 		} else if (vnode.shapeFlag & 128) {
 			vnode.ssContent.transition = hooks.clone(vnode.ssContent);
 			vnode.ssFallback.transition = hooks.clone(vnode.ssFallback);
-		} else vnode.transition = hooks;
+		} else {
+			vnode.transition = hooks;
+			if (vnode.type === Fragment && isArray(vnode.children)) {
+				const child = filterSingleRoot(vnode.children, false);
+				if (child) setTransitionHooks(child, hooks);
+			}
+		}
+	}
+	function getTransitionRoot(vnode) {
+		if (vnode.component) return getTransitionRoot(vnode.component.subTree);
+		if (vnode.type === Fragment) {
+			const child = isArray(vnode.children) && filterSingleRoot(vnode.children, false);
+			return child ? getTransitionRoot(child) : void 0;
+		}
+		if (vnode.type !== Comment) return vnode;
 	}
 	function markAsyncBoundary(instance) {
 		instance.ids = [
@@ -2397,8 +2454,11 @@ var VueUI = (function(exports) {
 			ret = new Array(source.length);
 			for (let i = 0, l = source.length; i < l; i++) ret[i] = renderItem(needsWrap ? isReadonlySource ? toReadonly(toReactive(source[i])) : toReactive(source[i]) : source[i], i, void 0, cached && cached[i]);
 		} else if (typeof source === "number") {
-			ret = new Array(source);
-			for (let i = 0; i < source; i++) ret[i] = renderItem(i + 1, i, void 0, cached && cached[i]);
+			if (!Number.isInteger(source) || source < 0) ret = [];
+			else {
+				ret = new Array(source);
+				for (let i = 0; i < source; i++) ret[i] = renderItem(i + 1, i, void 0, cached && cached[i]);
+			}
 		} else if (isObject(source)) {
 			if (source[Symbol.iterator]) ret = Array.from(source, (item, i) => renderItem(item, i, void 0, cached && cached[i]));
 			else {
@@ -2948,6 +3008,19 @@ var VueUI = (function(exports) {
 		setCurrentRenderingInstance(prev);
 		return result;
 	}
+	function filterSingleRoot(children, recurse = true) {
+		let singleRoot;
+		for (let i = 0; i < children.length; i++) {
+			const child = children[i];
+			if (isVNode(child)) {
+				if (child.type !== Comment || child.children === "v-if") {
+					if (singleRoot) return;
+					else singleRoot = child;
+				}
+			} else return;
+		}
+		return singleRoot;
+	}
 	var getFunctionalFallthrough = (attrs) => {
 		let res;
 		for (const key in attrs) if (key === "class" || key === "style" || isOn(key)) (res || (res = {}))[key] = attrs[key];
@@ -2991,7 +3064,7 @@ var VueUI = (function(exports) {
 		if (nextKeys.length !== Object.keys(prevProps).length) return true;
 		for (let i = 0; i < nextKeys.length; i++) {
 			const key = nextKeys[i];
-			if (hasPropValueChanged(nextProps, prevProps, key) && !isEmitListener(emitsOptions, key)) return true;
+			if (!hasOwn(prevProps, key) || hasPropValueChanged(nextProps, prevProps, key) && !isEmitListener(emitsOptions, key)) return true;
 		}
 		return false;
 	}
@@ -3428,7 +3501,8 @@ var VueUI = (function(exports) {
 			for (let i = 0; i < newChildren.length; i++) {
 				const oldVNode = oldChildren[i];
 				const newVNode = newChildren[i];
-				const container = oldVNode.el && (oldVNode.type === Fragment || !isSameVNodeType(oldVNode, newVNode) || oldVNode.shapeFlag & 198) ? hostParentNode(oldVNode.el) : fallbackContainer;
+				const oldEl = oldVNode.el || resolveAsyncComponentPlaceholder(oldVNode);
+				const container = oldEl && (oldVNode.type === Fragment || !isSameVNodeType(oldVNode, newVNode) || oldVNode.shapeFlag & 198) ? hostParentNode(oldEl) : fallbackContainer;
 				patch(oldVNode, newVNode, container, null, parentComponent, parentSuspense, namespace, slotScopeIds, true);
 			}
 		};
@@ -3472,7 +3546,7 @@ var VueUI = (function(exports) {
 			if (isKeepAlive(initialVNode)) instance.ctx.renderer = internals;
 			setupComponent(instance, false, optimized);
 			if (instance.asyncDep) {
-				parentSuspense && parentSuspense.registerDep(instance, setupRenderEffect, optimized);
+				parentSuspense && parentSuspense.registerDep(instance, setupRenderEffect, optimized, namespace);
 				if (!initialVNode.el) {
 					const placeholder = instance.subTree = createVNode(Comment);
 					processCommentNode(null, placeholder, container, anchor);
@@ -3485,6 +3559,7 @@ var VueUI = (function(exports) {
 			if (shouldUpdateComponent(n1, n2, optimized)) {
 				if (instance.asyncDep && !instance.asyncResolved) {
 					n2.el = n1.el;
+					n2.placeholder = n1.placeholder;
 					updateComponentPreRender(instance, n2, optimized);
 					return;
 				} else {
@@ -3493,6 +3568,7 @@ var VueUI = (function(exports) {
 				}
 			} else {
 				n2.el = n1.el;
+				n2.placeholder = n1.placeholder;
 				instance.vnode = n2;
 			}
 		};
@@ -3800,7 +3876,8 @@ var VueUI = (function(exports) {
 		};
 		const remove = (vnode) => {
 			const { type, el, anchor, transition } = vnode;
-			if (type === Fragment) {
+			const isFragment = type === Fragment;
+			if (isFragment && !transition) {
 				removeFragment(el, anchor);
 				return;
 			}
@@ -3809,14 +3886,18 @@ var VueUI = (function(exports) {
 				if (transition && !transition.persisted && transition.afterLeave) transition.afterLeave();
 				return;
 			}
+			const leavingNode = isFragment ? getTransitionRoot(vnode) : vnode;
 			const performRemove = () => {
-				hostRemove(el);
+				if (isFragment) {
+					if (hostParentNode(el)) removeFragment(el, anchor);
+				} else hostRemove(el);
 				if (transition && !transition.persisted && transition.afterLeave) transition.afterLeave();
 			};
-			if (vnode.shapeFlag & 1 && transition && !transition.persisted) {
+			if (leavingNode && leavingNode.shapeFlag & 1 && transition && !transition.persisted) {
 				const { leave, delayLeave } = transition;
-				const performLeave = () => leave(el, performRemove);
-				if (delayLeave) delayLeave(vnode.el, performRemove, performLeave);
+				const leavingEl = leavingNode.el;
+				const performLeave = () => leave(leavingEl, performRemove);
+				if (delayLeave) delayLeave(leavingEl, performRemove, performLeave);
 				else performLeave();
 			} else performRemove();
 		};
@@ -3857,22 +3938,13 @@ var VueUI = (function(exports) {
 			const teleportEnd = el && el[TeleportEndKey];
 			return teleportEnd ? hostNextSibling(teleportEnd) : el;
 		};
-		let isFlushing = false;
 		const render = (vnode, container, namespace) => {
-			let instance;
-			if (vnode == null) {
-				if (container._vnode) {
-					unmount(container._vnode, null, null, true);
-					instance = container._vnode.component;
-				}
-			} else patch(container._vnode || null, vnode, container, null, null, null, namespace);
-			container._vnode = vnode;
-			if (!isFlushing) {
-				isFlushing = true;
-				flushPreFlushCbs(instance);
-				flushPostFlushCbs();
-				isFlushing = false;
-			}
+			flushOnAppMount(() => {
+				if (vnode == null) {
+					if (container._vnode) unmount(container._vnode, null, null, true);
+				} else patch(container._vnode || null, vnode, container, null, null, null, namespace);
+				container._vnode = vnode;
+			}, vnode && container._vnode ? void 0 : vnode && vnode.component ? vnode.component.uid : getNextUid());
 		};
 		const internals = {
 			p: patch,
@@ -4221,6 +4293,9 @@ var VueUI = (function(exports) {
 	}
 	var emptyAppContext = createAppContext();
 	var uid = 0;
+	function getNextUid() {
+		return uid;
+	}
 	function createComponentInstance(vnode, parent, suspense) {
 		const type = vnode.type;
 		const appContext = (parent ? parent.appContext : vnode.appContext) || emptyAppContext;
@@ -4443,9 +4518,8 @@ var VueUI = (function(exports) {
 	var computed = (getterOrOptions, debugOptions) => {
 		return computed$1(getterOrOptions, debugOptions, isInSSRComponentSetup);
 	};
-	var version = "3.5.43";
-	//#endregion
-	//#region node_modules/@vue/runtime-dom/dist/runtime-dom.esm-bundler.js
+	var version = "3.5.44";
+	// node_modules/@vue/runtime-dom/dist/runtime-dom.esm-bundler.js
 	var policy = void 0;
 	var tt = typeof window !== "undefined" && window.trustedTypes;
 	if (tt) try {
@@ -4573,7 +4647,7 @@ var VueUI = (function(exports) {
 			}
 		} else if (prev) el.removeAttribute("style");
 		if (vShowOriginalDisplay in el) {
-			el[vShowOriginalDisplay] = hasControlledDisplay ? style.display : "";
+			if (!isCssString || prev !== next) el[vShowOriginalDisplay] = hasControlledDisplay ? style.display : "";
 			if (el[vShowHidden]) style.display = "none";
 		}
 	}
@@ -4832,16 +4906,14 @@ var VueUI = (function(exports) {
 		if (isString(container)) return document.querySelector(container);
 		return container;
 	}
-	//#endregion
-	//#region \0plugin-vue:export-helper
+	// \0plugin-vue:export-helper
 	var _plugin_vue_export_helper_default = (sfc, props) => {
 		const target = sfc.__vccOpts || sfc;
 		for (const [key, val] of props) target[key] = val;
 		return target;
 	};
-	//#endregion
-	//#region src/components/Timeline.vue
-	var _sfc_main$6 = {
+	// src/components/Timeline.vue
+	var _sfc_main$7 = {
 		props: {
 			period: { required: true },
 			currentSnapshot: {
@@ -4985,32 +5057,32 @@ var VueUI = (function(exports) {
 			}
 		}
 	};
-	var _hoisted_1$6 = { class: "timeline" };
-	var _hoisted_2$5 = { key: 0 };
-	var _hoisted_3$5 = { key: 1 };
-	var _hoisted_4$4 = { key: 2 };
-	var _hoisted_5$3 = {
+	var _hoisted_1$7 = { class: "timeline" };
+	var _hoisted_2$6 = { key: 0 };
+	var _hoisted_3$6 = { key: 1 };
+	var _hoisted_4$5 = { key: 2 };
+	var _hoisted_5$4 = {
 		class: "periods",
 		ref: "periods"
 	};
-	var _hoisted_6$2 = { class: "histo" };
-	var _hoisted_7$2 = [
+	var _hoisted_6$3 = { class: "histo" };
+	var _hoisted_7$3 = [
 		"onClick",
 		"onKeyup",
 		"onMouseover",
 		"tabindex"
 	];
-	var _hoisted_8$1 = ["onClick", "onMouseover"];
-	var _hoisted_9$1 = { class: "label" };
-	function _sfc_render$6(_ctx, _cache, $props, $setup, $data, $options) {
-		return openBlock(), createElementBlock("div", _hoisted_1$6, [
+	var _hoisted_8$2 = ["onClick", "onMouseover"];
+	var _hoisted_9$2 = { class: "label" };
+	function _sfc_render$7(_ctx, _cache, $props, $setup, $data, $options) {
+		return openBlock(), createElementBlock("div", _hoisted_1$7, [
 			withDirectives(createBaseVNode("div", {
 				class: "period-tooltip",
 				style: normalizeStyle({
 					left: _ctx.tooltipPeriodPos.x + "px",
 					top: _ctx.tooltipPeriodPos.y + "px"
 				})
-			}, [_ctx.tooltipPeriod ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [_ctx.tooltipPeriod.snapshot ? (openBlock(), createElementBlock("div", _hoisted_2$5, toDisplayString(_ctx.$_("View capture on {date}", { date: _ctx.tooltipPeriod.snapshot.getTimeDateFormatted() })), 1)) : _ctx.tooltipPeriod.snapshotPeriod ? (openBlock(), createElementBlock("div", _hoisted_3$5, toDisplayString(_ctx.$_("View capture on {date}", { date: _ctx.tooltipPeriod.snapshotPeriod.snapshot.getTimeDateFormatted() })), 1)) : _ctx.tooltipPeriod.snapshotCount ? (openBlock(), createElementBlock("div", _hoisted_4$4, toDisplayString(_ctx.$_($options.isTooltipPeriodDayOrHour ? "{capture_text} on {date}" : "{capture_text} in {month}", {
+			}, [_ctx.tooltipPeriod ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [_ctx.tooltipPeriod.snapshot ? (openBlock(), createElementBlock("div", _hoisted_2$6, toDisplayString(_ctx.$_("View capture on {date}", { date: _ctx.tooltipPeriod.snapshot.getTimeDateFormatted() })), 1)) : _ctx.tooltipPeriod.snapshotPeriod ? (openBlock(), createElementBlock("div", _hoisted_3$6, toDisplayString(_ctx.$_("View capture on {date}", { date: _ctx.tooltipPeriod.snapshotPeriod.snapshot.getTimeDateFormatted() })), 1)) : _ctx.tooltipPeriod.snapshotCount ? (openBlock(), createElementBlock("div", _hoisted_4$5, toDisplayString(_ctx.$_($options.isTooltipPeriodDayOrHour ? "{capture_text} on {date}" : "{capture_text} in {month}", {
 				capture_text: _ctx.$_(_ctx.tooltipPeriod.snapshotCount !== 1 ? "{count} captures" : "{count} capture", { count: _ctx.tooltipPeriod.snapshotCount }),
 				[$options.isTooltipPeriodDayOrHour ? "date" : "month"]: _ctx.tooltipPeriod.getFullReadableId()
 			})), 1)) : createCommentVNode("", true)], 64)) : createCommentVNode("", true)], 4), [[vShow, _ctx.tooltipPeriod]]),
@@ -5027,7 +5099,7 @@ var VueUI = (function(exports) {
 			createBaseVNode("div", {
 				class: normalizeClass(["scroll", { highlight: $props.highlight }]),
 				ref: "periodScroll"
-			}, [createBaseVNode("div", _hoisted_5$3, [(openBlock(true), createElementBlock(Fragment, null, renderList($props.period.children, (subPeriod) => {
+			}, [createBaseVNode("div", _hoisted_5$4, [(openBlock(true), createElementBlock(Fragment, null, renderList($props.period.children, (subPeriod) => {
 				return openBlock(), createElementBlock("div", {
 					key: subPeriod.fullId,
 					class: normalizeClass(["period", {
@@ -5037,7 +5109,7 @@ var VueUI = (function(exports) {
 						"contains-current-snapshot": $options.containsCurrentSnapshot(subPeriod)
 					}])
 				}, [
-					createBaseVNode("div", _hoisted_6$2, [(openBlock(true), createElementBlock(Fragment, null, renderList(subPeriod.children, (histoPeriod) => {
+					createBaseVNode("div", _hoisted_6$3, [(openBlock(true), createElementBlock(Fragment, null, renderList(subPeriod.children, (histoPeriod) => {
 						return openBlock(), createElementBlock("div", {
 							class: normalizeClass(["line", {
 								"has-single-snapshot": histoPeriod.snapshotCount === 1,
@@ -5050,7 +5122,7 @@ var VueUI = (function(exports) {
 							onMouseover: ($event) => $options.setTooltipPeriod(histoPeriod, $event),
 							onMouseout: _cache[3] || (_cache[3] = ($event) => $options.setTooltipPeriod(null, $event)),
 							tabindex: histoPeriod.snapshotCount > 0 ? 0 : -1
-						}, null, 46, _hoisted_7$2);
+						}, null, 46, _hoisted_7$3);
 					}), 128))]),
 					_cache[9] || (_cache[9] = createTextVNode()),
 					createBaseVNode("div", {
@@ -5059,7 +5131,7 @@ var VueUI = (function(exports) {
 						onKeyup: _cache[4] || (_cache[4] = withKeys(($event) => $options.changePeriod(_ctx.histoPeriod, $event), ["enter"])),
 						onMouseover: ($event) => $options.setTooltipPeriod(subPeriod, $event),
 						onMouseout: _cache[5] || (_cache[5] = ($event) => $options.setTooltipPeriod(null, $event))
-					}, [createBaseVNode("div", _hoisted_9$1, toDisplayString(subPeriod.getReadableId()), 1)], 42, _hoisted_8$1)
+					}, [createBaseVNode("div", _hoisted_9$2, toDisplayString(subPeriod.getReadableId()), 1)], 42, _hoisted_8$2)
 				], 2);
 			}), 128))], 512)], 2),
 			_cache[12] || (_cache[12] = createTextVNode()),
@@ -5073,10 +5145,9 @@ var VueUI = (function(exports) {
 			}, null, 34)
 		]);
 	}
-	var Timeline_default = _plugin_vue_export_helper_default(_sfc_main$6, [["render", _sfc_render$6]]);
-	//#endregion
-	//#region src/components/TimelineBreadcrumbs.vue
-	var _sfc_main$5 = {
+	var Timeline_default = _plugin_vue_export_helper_default(_sfc_main$7, [["render", _sfc_render$7]]);
+	// src/components/TimelineBreadcrumbs.vue
+	var _sfc_main$6 = {
 		props: { period: { required: true } },
 		emits: ["goto-period"],
 		computed: { parents: function() {
@@ -5094,27 +5165,27 @@ var VueUI = (function(exports) {
 			}
 		}
 	};
-	var _hoisted_1$5 = { class: "breadcrumbs" };
-	var _hoisted_2$4 = { class: "item" };
-	var _hoisted_3$4 = ["title"];
-	var _hoisted_4$3 = [
+	var _hoisted_1$6 = { class: "breadcrumbs" };
+	var _hoisted_2$5 = { class: "item" };
+	var _hoisted_3$5 = ["title"];
+	var _hoisted_4$4 = [
 		"onClick",
 		"onKeyup",
 		"title"
 	];
-	var _hoisted_5$2 = { class: "item" };
-	var _hoisted_6$1 = { class: "current" };
-	var _hoisted_7$1 = { class: "count" };
-	function _sfc_render$5(_ctx, _cache, $props, $setup, $data, $options) {
-		return openBlock(), createElementBlock("div", _hoisted_1$5, [
+	var _hoisted_5$3 = { class: "item" };
+	var _hoisted_6$2 = { class: "current" };
+	var _hoisted_7$2 = { class: "count" };
+	function _sfc_render$6(_ctx, _cache, $props, $setup, $data, $options) {
+		return openBlock(), createElementBlock("div", _hoisted_1$6, [
 			$options.parents.length ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [
-				createBaseVNode("span", _hoisted_2$4, [createBaseVNode("span", {
+				createBaseVNode("span", _hoisted_2$5, [createBaseVNode("span", {
 					class: "goto",
 					onClick: _cache[0] || (_cache[0] = ($event) => $options.changePeriod($options.parents[0])),
 					onKeyup: _cache[1] || (_cache[1] = withKeys(($event) => $options.changePeriod($options.parents[0]), ["enter"])),
 					title: $options.getPeriodZoomOutText($options.parents[0]),
 					tabindex: "1"
-				}, [_cache[2] || (_cache[2] = createBaseVNode("i", { class: "fa fa-search-minus" }, null, -1)), createTextVNode(" " + toDisplayString($options.parents[0].getReadableId(true)), 1)], 40, _hoisted_3$4)]),
+				}, [_cache[2] || (_cache[2] = createBaseVNode("i", { class: "fa fa-search-minus" }, null, -1)), createTextVNode(" " + toDisplayString($options.parents[0].getReadableId(true)), 1)], 40, _hoisted_3$5)]),
 				_cache[3] || (_cache[3] = createTextVNode("\n            >\n            ", -1)),
 				(openBlock(true), createElementBlock(Fragment, null, renderList($options.parents.slice(1), (parent) => {
 					return openBlock(), createElementBlock("span", {
@@ -5126,21 +5197,20 @@ var VueUI = (function(exports) {
 						onKeyup: withKeys(($event) => $options.changePeriod(parent), ["enter"]),
 						title: $options.getPeriodZoomOutText(parent),
 						tabindex: "1"
-					}, toDisplayString(parent.getReadableId(true)), 41, _hoisted_4$3)]);
+					}, toDisplayString(parent.getReadableId(true)), 41, _hoisted_4$4)]);
 				}), 128))
 			], 64)) : createCommentVNode("", true),
 			_cache[5] || (_cache[5] = createTextVNode()),
-			createBaseVNode("span", _hoisted_5$2, [
-				createBaseVNode("span", _hoisted_6$1, toDisplayString($props.period.getReadableId(true)), 1),
+			createBaseVNode("span", _hoisted_5$3, [
+				createBaseVNode("span", _hoisted_6$2, toDisplayString($props.period.getReadableId(true)), 1),
 				_cache[4] || (_cache[4] = createTextVNode()),
-				createBaseVNode("span", _hoisted_7$1, "(" + toDisplayString(_ctx.$_($props.period.snapshotCount !== 1 ? "{count} captures" : "{count} capture", { count: $props.period.snapshotCount })) + ")", 1)
+				createBaseVNode("span", _hoisted_7$2, "(" + toDisplayString(_ctx.$_($props.period.snapshotCount !== 1 ? "{count} captures" : "{count} capture", { count: $props.period.snapshotCount })) + ")", 1)
 			])
 		]);
 	}
-	var TimelineBreadcrumbs_default = _plugin_vue_export_helper_default(_sfc_main$5, [["render", _sfc_render$5]]);
-	//#endregion
-	//#region src/components/CalendarMonth.vue
-	var _sfc_main$4 = {
+	var TimelineBreadcrumbs_default = _plugin_vue_export_helper_default(_sfc_main$6, [["render", _sfc_render$6]]);
+	// src/components/CalendarMonth.vue
+	var _sfc_main$5 = {
 		props: [
 			"month",
 			"year",
@@ -5198,19 +5268,19 @@ var VueUI = (function(exports) {
 			}
 		}
 	};
-	var _hoisted_1$4 = { key: 0 };
-	var _hoisted_2$3 = { key: 0 };
-	var _hoisted_3$3 = ["onClick", "onKeyup"];
-	var _hoisted_4$2 = {
+	var _hoisted_1$5 = { key: 0 };
+	var _hoisted_2$4 = { key: 0 };
+	var _hoisted_3$4 = ["onClick", "onKeyup"];
+	var _hoisted_4$3 = {
 		key: 1,
 		class: "count"
 	};
-	function _sfc_render$4(_ctx, _cache, $props, $setup, $data, $options) {
+	function _sfc_render$5(_ctx, _cache, $props, $setup, $data, $options) {
 		return openBlock(), createElementBlock("div", { class: normalizeClass(["calendar-month", {
 			current: $props.isCurrent,
 			"contains-current-snapshot": $options.containsCurrentSnapshot
 		}]) }, [
-			createBaseVNode("h3", null, [createTextVNode(toDisplayString($options.getLongMonthName($props.month.id)) + " ", 1), $props.month.snapshotCount ? (openBlock(), createElementBlock("span", _hoisted_1$4, "(" + toDisplayString($props.month.snapshotCount) + ")", 1)) : createCommentVNode("", true)]),
+			createBaseVNode("h3", null, [createTextVNode(toDisplayString($options.getLongMonthName($props.month.id)) + " ", 1), $props.month.snapshotCount ? (openBlock(), createElementBlock("span", _hoisted_1$5, "(" + toDisplayString($props.month.snapshotCount) + ")", 1)) : createCommentVNode("", true)]),
 			_cache[0] || (_cache[0] = createTextVNode()),
 			(openBlock(true), createElementBlock(Fragment, null, renderList($options.dayInitials, (dayInitial) => {
 				return openBlock(), createElementBlock("span", {
@@ -5221,7 +5291,7 @@ var VueUI = (function(exports) {
 			_cache[1] || (_cache[1] = createBaseVNode("br", null, null, -1)),
 			_cache[2] || (_cache[2] = createTextVNode()),
 			(openBlock(true), createElementBlock(Fragment, null, renderList($options.days, (day, i) => {
-				return openBlock(), createElementBlock("span", null, [i && i % 7 === 0 ? (openBlock(), createElementBlock("br", _hoisted_2$3)) : createCommentVNode("", true), createBaseVNode("span", {
+				return openBlock(), createElementBlock("span", null, [i && i % 7 === 0 ? (openBlock(), createElementBlock("br", _hoisted_2$4)) : createCommentVNode("", true), createBaseVNode("span", {
 					class: normalizeClass(["day", {
 						empty: !day || !day.snapshotCount,
 						"contains-current-snapshot": $options.dayContainsCurrentSnapshot(day)
@@ -5237,15 +5307,14 @@ var VueUI = (function(exports) {
 						tabindex: "0"
 					}, null, 4)) : createCommentVNode("", true),
 					createBaseVNode("span", { class: normalizeClass(["day-id", { empty: !day.snapshotCount }]) }, toDisplayString(day.id), 3),
-					day.snapshotCount ? (openBlock(), createElementBlock("span", _hoisted_4$2, toDisplayString(_ctx.$_(day.snapshotCount !== 1 ? "{count} captures" : "{count} capture", { count: day.snapshotCount })), 1)) : createCommentVNode("", true)
-				], 64)) : createCommentVNode("", true)], 46, _hoisted_3$3)]);
+					day.snapshotCount ? (openBlock(), createElementBlock("span", _hoisted_4$3, toDisplayString(_ctx.$_(day.snapshotCount !== 1 ? "{count} captures" : "{count} capture", { count: day.snapshotCount })), 1)) : createCommentVNode("", true)
+				], 64)) : createCommentVNode("", true)], 46, _hoisted_3$4)]);
 			}), 256))
 		], 2);
 	}
-	var CalendarMonth_default = _plugin_vue_export_helper_default(_sfc_main$4, [["render", _sfc_render$4]]);
-	//#endregion
-	//#region src/components/TimelineLinear.vue
-	var _sfc_main$3 = {
+	var CalendarMonth_default = _plugin_vue_export_helper_default(_sfc_main$5, [["render", _sfc_render$5]]);
+	// src/components/TimelineLinear.vue
+	var _sfc_main$4 = {
 		name: "TimelineLinear",
 		props: ["period", "currentSnapshot"],
 		emits: ["goto-period"],
@@ -5271,40 +5340,39 @@ var VueUI = (function(exports) {
 			}
 		}
 	};
-	var _hoisted_1$3 = { class: "timeline-linear" };
-	var _hoisted_2$2 = { class: "title" };
-	var _hoisted_3$2 = { class: "list" };
-	var _hoisted_4$1 = ["onClick", "onKeyup"];
-	var _hoisted_5$1 = {
+	var _hoisted_1$4 = { class: "timeline-linear" };
+	var _hoisted_2$3 = { class: "title" };
+	var _hoisted_3$3 = { class: "list" };
+	var _hoisted_4$2 = ["onClick", "onKeyup"];
+	var _hoisted_5$2 = {
 		key: 0,
 		class: "current"
 	};
-	function _sfc_render$3(_ctx, _cache, $props, $setup, $data, $options) {
-		return openBlock(), createElementBlock("div", _hoisted_1$3, [
-			createBaseVNode("div", _hoisted_2$2, [
+	function _sfc_render$4(_ctx, _cache, $props, $setup, $data, $options) {
+		return openBlock(), createElementBlock("div", _hoisted_1$4, [
+			createBaseVNode("div", _hoisted_2$3, [
 				createBaseVNode("div", null, toDisplayString($options.displayDate), 1),
 				_cache[0] || (_cache[0] = createTextVNode()),
 				createBaseVNode("div", null, toDisplayString(_ctx.$_($props.period.snapshotCount !== 1 ? "{count} captures" : "{count} capture", { count: $props.period.snapshotCount })), 1)
 			]),
 			_cache[2] || (_cache[2] = createTextVNode()),
-			createBaseVNode("div", _hoisted_3$2, [(openBlock(true), createElementBlock(Fragment, null, renderList($options.snapshotPeriods, (snapshotPeriod) => {
+			createBaseVNode("div", _hoisted_3$3, [(openBlock(true), createElementBlock(Fragment, null, renderList($options.snapshotPeriods, (snapshotPeriod) => {
 				return openBlock(), createElementBlock("div", null, [
 					createBaseVNode("span", {
 						onClick: ($event) => $options.changePeriod(snapshotPeriod),
 						onKeyup: withKeys(($event) => $options.changePeriod(snapshotPeriod), ["enter"]),
 						class: "link",
 						tabindex: "1"
-					}, toDisplayString(snapshotPeriod.snapshot.getTimeFormatted()), 41, _hoisted_4$1),
+					}, toDisplayString(snapshotPeriod.snapshot.getTimeFormatted()), 41, _hoisted_4$2),
 					_cache[1] || (_cache[1] = createTextVNode()),
-					$options.isCurrentSnapshot($props.period) ? (openBlock(), createElementBlock("span", _hoisted_5$1, toDisplayString(_ctx.$_("current")), 1)) : createCommentVNode("", true)
+					$options.isCurrentSnapshot($props.period) ? (openBlock(), createElementBlock("span", _hoisted_5$2, toDisplayString(_ctx.$_("current")), 1)) : createCommentVNode("", true)
 				]);
 			}), 256))])
 		]);
 	}
-	var TimelineLinear_default = _plugin_vue_export_helper_default(_sfc_main$3, [["render", _sfc_render$3], ["__scopeId", "data-v-cd9252e7"]]);
-	//#endregion
-	//#region src/components/Tooltip.vue
-	var _sfc_main$2 = {
+	var TimelineLinear_default = _plugin_vue_export_helper_default(_sfc_main$4, [["render", _sfc_render$4], ["__scopeId", "data-v-cd9252e7"]]);
+	// src/components/Tooltip.vue
+	var _sfc_main$3 = {
 		name: "Tooltip",
 		props: ["position"],
 		mounted() {
@@ -5329,14 +5397,13 @@ var VueUI = (function(exports) {
 			else this.$el.style.top = initY + "px";
 		} }
 	};
-	var _hoisted_1$2 = { class: "pywb-tooltip" };
-	function _sfc_render$2(_ctx, _cache, $props, $setup, $data, $options) {
-		return openBlock(), createElementBlock("div", _hoisted_1$2, [renderSlot(_ctx.$slots, "default", {}, void 0, true)]);
+	var _hoisted_1$3 = { class: "pywb-tooltip" };
+	function _sfc_render$3(_ctx, _cache, $props, $setup, $data, $options) {
+		return openBlock(), createElementBlock("div", _hoisted_1$3, [renderSlot(_ctx.$slots, "default", {}, void 0, true)]);
 	}
-	var Tooltip_default = _plugin_vue_export_helper_default(_sfc_main$2, [["render", _sfc_render$2], ["__scopeId", "data-v-f5173de9"]]);
-	//#endregion
-	//#region src/components/CalendarYear.vue
-	var _sfc_main$1 = {
+	var Tooltip_default = _plugin_vue_export_helper_default(_sfc_main$3, [["render", _sfc_render$3], ["__scopeId", "data-v-f5173de9"]]);
+	// src/components/CalendarYear.vue
+	var _sfc_main$2 = {
 		components: {
 			CalendarMonth: CalendarMonth_default,
 			TimelineLinear: TimelineLinear_default,
@@ -5421,14 +5488,14 @@ var VueUI = (function(exports) {
 			}
 		}
 	};
-	var _hoisted_1$1 = { class: "full-view border-top-0 border-left-0 border-right-0 border-bottom border-dark shadow" };
-	var _hoisted_2$1 = { class: "mx-1" };
-	var _hoisted_3$1 = { class: "months" };
-	function _sfc_render$1(_ctx, _cache, $props, $setup, $data, $options) {
+	var _hoisted_1$2 = { class: "full-view border-top-0 border-left-0 border-right-0 border-bottom border-dark shadow" };
+	var _hoisted_2$2 = { class: "mx-1" };
+	var _hoisted_3$2 = { class: "months" };
+	function _sfc_render$2(_ctx, _cache, $props, $setup, $data, $options) {
 		const _component_CalendarMonth = resolveComponent("CalendarMonth");
 		const _component_TimelineLinear = resolveComponent("TimelineLinear");
 		const _component_Tooltip = resolveComponent("Tooltip");
-		return openBlock(), createElementBlock("div", _hoisted_1$1, [
+		return openBlock(), createElementBlock("div", _hoisted_1$2, [
 			createBaseVNode("h2", null, [
 				$options.previousYear ? (openBlock(), createElementBlock("i", {
 					key: 0,
@@ -5438,7 +5505,7 @@ var VueUI = (function(exports) {
 					tabindex: "0"
 				}, null, 32)) : createCommentVNode("", true),
 				_cache[5] || (_cache[5] = createTextVNode()),
-				createBaseVNode("span", _hoisted_2$1, toDisplayString($options.year.id) + " (" + toDisplayString(_ctx.$_($options.year.snapshotCount !== 1 ? "{count} captures" : "{count} capture", { count: $options.year.snapshotCount })) + ")\n      ", 1),
+				createBaseVNode("span", _hoisted_2$2, toDisplayString($options.year.id) + " (" + toDisplayString(_ctx.$_($options.year.snapshotCount !== 1 ? "{count} captures" : "{count} capture", { count: $options.year.snapshotCount })) + ")\n      ", 1),
 				_cache[6] || (_cache[6] = createTextVNode()),
 				$options.nextYear ? (openBlock(), createElementBlock("i", {
 					key: 1,
@@ -5449,7 +5516,7 @@ var VueUI = (function(exports) {
 				}, null, 32)) : createCommentVNode("", true)
 			]),
 			_cache[7] || (_cache[7] = createTextVNode()),
-			createBaseVNode("div", _hoisted_3$1, [(openBlock(true), createElementBlock(Fragment, null, renderList($options.year.children, (month) => {
+			createBaseVNode("div", _hoisted_3$2, [(openBlock(true), createElementBlock(Fragment, null, renderList($options.year.children, (month) => {
 				return openBlock(), createBlock(_component_CalendarMonth, {
 					key: month.id,
 					month,
@@ -5485,9 +5552,298 @@ var VueUI = (function(exports) {
 			}, 8, ["position"])) : createCommentVNode("", true)
 		]);
 	}
-	var CalendarYear_default = _plugin_vue_export_helper_default(_sfc_main$1, [["render", _sfc_render$1], ["__scopeId", "data-v-f7e8c6b3"]]);
-	//#endregion
-	//#region src/App.vue
+	var CalendarYear_default = _plugin_vue_export_helper_default(_sfc_main$2, [["render", _sfc_render$2], ["__scopeId", "data-v-f7e8c6b3"]]);
+	// src/timediff.js
+	var SECOND = 1;
+	var MINUTE = 60;
+	var HOUR = 3600;
+	var DAY = 24 * HOUR;
+	var UNITS = [
+		{
+			seconds: 365 * DAY,
+			one: "{count} year",
+			many: "{count} years"
+		},
+		{
+			seconds: DAY,
+			one: "{count} day",
+			many: "{count} days"
+		},
+		{
+			seconds: HOUR,
+			one: "{count} hour",
+			many: "{count} hours"
+		},
+		{
+			seconds: MINUTE,
+			one: "{count} minute",
+			many: "{count} minutes"
+		},
+		{
+			seconds: SECOND,
+			one: "{count} second",
+			many: "{count} seconds"
+		}
+	];
+	var REPLAY_PATH_RX = /^(\d{1,14})([a-z]{2}_)?\/(.+)$/;
+	function timestampToMillis(ts) {
+		if (!ts || !/^\d{4,14}$/.test(ts)) return null;
+		ts = (ts + "0101000000").slice(0, 14);
+		if (ts.slice(4, 6) === "00") ts = ts.slice(0, 4) + "01" + ts.slice(6);
+		if (ts.slice(6, 8) === "00") ts = ts.slice(0, 6) + "01" + ts.slice(8);
+		return Date.UTC(parseInt(ts.slice(0, 4)), parseInt(ts.slice(4, 6)) - 1, parseInt(ts.slice(6, 8)), parseInt(ts.slice(8, 10)), parseInt(ts.slice(10, 12)), parseInt(ts.slice(12, 14)));
+	}
+	function timeDiffSeconds(resourceTs, pageTs) {
+		const resource = timestampToMillis(resourceTs);
+		const page = timestampToMillis(pageTs);
+		if (resource === null || page === null) return null;
+		return Math.round((resource - page) / 1e3);
+	}
+	function formatTimeDiff(seconds, getText = defaultGetText) {
+		const abs = Math.abs(seconds);
+		const unit = UNITS.find((u) => abs >= u.seconds) || UNITS[UNITS.length - 1];
+		const count = Math.floor(abs / unit.seconds);
+		const text = getText(count === 1 ? unit.one : unit.many, { count });
+		if (count === 0) return text;
+		return (seconds < 0 ? "-" : "+") + text;
+	}
+	function defaultGetText(id, vars) {
+		return id.replace(/{(\w+)}/g, (match, name) => vars[name]);
+	}
+	function parseReplayUrl(url, prefix) {
+		if (!url || !prefix || !url.startsWith(prefix)) return null;
+		const m = url.slice(prefix.length).match(REPLAY_PATH_RX);
+		if (!m) return null;
+		let original = m[3];
+		original = original.replace(/^(https?:)\/(?!\/)/, "$1//");
+		return {
+			timestamp: m[1],
+			mod: m[2] || "",
+			url: original
+		};
+	}
+	function readServerTiming(entry) {
+		const result = {
+			timestamp: null,
+			status: null,
+			mime: null
+		};
+		for (const metric of entry.serverTiming || []) if (metric.name === "pywb-ts" && /^\d{14}$/.test(metric.description)) result.timestamp = metric.description;
+		else if (metric.name === "pywb-status") result.status = metric.description;
+		else if (metric.name === "pywb-mime") result.mime = metric.description;
+		return result;
+	}
+	function formatTimestamp(ts) {
+		if (!ts || !/^\d{14}$/.test(ts)) return "";
+		return ts.slice(0, 4) + "-" + ts.slice(4, 6) + "-" + ts.slice(6, 8) + " " + ts.slice(8, 10) + ":" + ts.slice(10, 12) + ":" + ts.slice(12, 14) + " UTC";
+	}
+	function collectResources(win) {
+		const resources = [];
+		const seen = new Map();
+		let page = null;
+		const visit = (w, depth) => {
+			let perf, wbinfo;
+			try {
+				perf = w.performance;
+				wbinfo = w.wbinfo;
+			} catch {
+				return;
+			}
+			if (!perf || !perf.getEntriesByType || !wbinfo || !wbinfo.prefix) return;
+			const prefix = new URL(wbinfo.prefix, w.location.href).href;
+			const entries = perf.getEntriesByType("navigation").concat(perf.getEntriesByType("resource"));
+			for (const entry of entries) {
+				const replay = parseReplayUrl(entry.name, prefix);
+				if (!replay) continue;
+				const timing = readServerTiming(entry);
+				if (entry.entryType === "navigation" && !timing.timestamp && /^\d{14}$/.test(wbinfo.timestamp)) timing.timestamp = wbinfo.timestamp;
+				const existing = seen.get(entry.name);
+				if (existing) {
+					if (!existing.timestamp && timing.timestamp) Object.assign(existing, {
+						timestamp: timing.timestamp,
+						status: timing.status,
+						mime: timing.mime
+					});
+					continue;
+				}
+				const resource = {
+					url: replay.url,
+					replayUrl: entry.name,
+					timestamp: timing.timestamp,
+					status: timing.status,
+					mime: timing.mime,
+					notArchived: !timing.timestamp && entry.responseStatus >= 400,
+					isPage: depth === 0 && entry.entryType === "navigation"
+				};
+				seen.set(entry.name, resource);
+				if (resource.isPage) page = resource;
+				else resources.push(resource);
+			}
+			for (let i = 0; i < w.frames.length; i++) visit(w.frames[i], depth + 1);
+		};
+		visit(win, 0);
+		return {
+			page,
+			resources
+		};
+	}
+	function computeTimeDiffs({ page, resources }) {
+		const pageTs = page ? page.timestamp : null;
+		let maxBackward = null;
+		let maxForward = null;
+		for (const res of resources) {
+			res.diff = pageTs && res.timestamp ? timeDiffSeconds(res.timestamp, pageTs) : null;
+			if (res.diff !== null) {
+				if (res.diff < 0 && (maxBackward === null || res.diff < maxBackward)) maxBackward = res.diff;
+				if (res.diff > 0 && (maxForward === null || res.diff > maxForward)) maxForward = res.diff;
+			}
+		}
+		resources.sort((a, b) => {
+			if (a.diff === null && b.diff === null) return a.url.localeCompare(b.url);
+			if (a.diff === null) return 1;
+			if (b.diff === null) return -1;
+			return a.diff - b.diff || a.url.localeCompare(b.url);
+		});
+		return {
+			page,
+			resources,
+			maxBackward,
+			maxForward
+		};
+	}
+	// src/components/TimediffPanel.vue
+	var _sfc_main$1 = {
+		name: "TimediffPanel",
+		data: function() {
+			return {
+				available: true,
+				page: null,
+				resources: [],
+				maxBackward: null,
+				maxForward: null
+			};
+		},
+		mounted: function() {
+			this.refresh();
+		},
+		methods: {
+			refresh() {
+				const iframe = window.frames.replay_iframe;
+				const win = iframe ? iframe.contentWindow : null;
+				if (!win) {
+					this.available = false;
+					return;
+				}
+				const result = computeTimeDiffs(collectResources(win));
+				this.available = !!result.page || result.resources.length > 0;
+				this.page = result.page;
+				this.resources = result.resources;
+				this.maxBackward = result.maxBackward;
+				this.maxForward = result.maxForward;
+			},
+			formatDiff(seconds) {
+				return formatTimeDiff(seconds, (id, vars) => this.$_(id, vars));
+			},
+			formatTimestamp(ts) {
+				return formatTimestamp(ts);
+			},
+			diffClass(diff) {
+				if (diff === null) return "timediff-unknown";
+				if (diff < 0) return "timediff-before";
+				if (diff > 0) return "timediff-after";
+				return "timediff-same";
+			}
+		}
+	};
+	var _hoisted_1$1 = { class: "timediff" };
+	var _hoisted_2$1 = { class: "timediff-summary" };
+	var _hoisted_3$1 = { key: 0 };
+	var _hoisted_4$1 = { class: "strong" };
+	var _hoisted_5$1 = {
+		key: 1,
+		class: "ml-3"
+	};
+	var _hoisted_6$1 = { class: "strong" };
+	var _hoisted_7$1 = {
+		key: 2,
+		class: "ml-3"
+	};
+	var _hoisted_8$1 = { class: "strong" };
+	var _hoisted_9$1 = { class: "ml-3" };
+	var _hoisted_10$1 = ["title"];
+	var _hoisted_11$1 = {
+		key: 0,
+		class: "timediff-empty"
+	};
+	var _hoisted_12$1 = {
+		key: 1,
+		class: "table table-sm table-hover timediff-table"
+	};
+	var _hoisted_13$1 = { scope: "col" };
+	var _hoisted_14$1 = { scope: "col" };
+	var _hoisted_15$1 = { scope: "col" };
+	var _hoisted_16$1 = { scope: "col" };
+	var _hoisted_17$1 = { scope: "col" };
+	var _hoisted_18$1 = { class: "timediff-ts" };
+	var _hoisted_19$1 = { class: "timediff-mime" };
+	var _hoisted_20$1 = { class: "timediff-url" };
+	var _hoisted_21$1 = ["href", "title"];
+	function _sfc_render$1(_ctx, _cache, $props, $setup, $data, $options) {
+		return openBlock(), createElementBlock("div", _hoisted_1$1, [
+			createBaseVNode("div", _hoisted_2$1, [
+				_ctx.page && _ctx.page.timestamp ? (openBlock(), createElementBlock("span", _hoisted_3$1, [createBaseVNode("span", _hoisted_4$1, toDisplayString(_ctx.$_("Page captured")) + ":", 1), createTextVNode(" " + toDisplayString($options.formatTimestamp(_ctx.page.timestamp)), 1)])) : createCommentVNode("", true),
+				_cache[2] || (_cache[2] = createTextVNode()),
+				_ctx.maxBackward !== null ? (openBlock(), createElementBlock("span", _hoisted_5$1, [createBaseVNode("span", _hoisted_6$1, toDisplayString(_ctx.$_("Max before")) + ":", 1), createTextVNode(" " + toDisplayString($options.formatDiff(_ctx.maxBackward)), 1)])) : createCommentVNode("", true),
+				_cache[3] || (_cache[3] = createTextVNode()),
+				_ctx.maxForward !== null ? (openBlock(), createElementBlock("span", _hoisted_7$1, [createBaseVNode("span", _hoisted_8$1, toDisplayString(_ctx.$_("Max after")) + ":", 1), createTextVNode(" " + toDisplayString($options.formatDiff(_ctx.maxForward)), 1)])) : createCommentVNode("", true),
+				_cache[4] || (_cache[4] = createTextVNode()),
+				createBaseVNode("span", _hoisted_9$1, toDisplayString(_ctx.$_("{count} resources", { count: _ctx.resources.length })), 1),
+				_cache[5] || (_cache[5] = createTextVNode()),
+				createBaseVNode("button", {
+					class: "btn btn-sm btn-outline-dark ml-3",
+					onClick: _cache[0] || (_cache[0] = (...args) => $options.refresh && $options.refresh(...args)),
+					title: _ctx.$_("Refresh resource list")
+				}, [..._cache[1] || (_cache[1] = [createBaseVNode("i", { class: "fas fa-sync-alt" }, null, -1)])], 8, _hoisted_10$1)
+			]),
+			_cache[15] || (_cache[15] = createTextVNode()),
+			!_ctx.available ? (openBlock(), createElementBlock("p", _hoisted_11$1, toDisplayString(_ctx.$_("Resource timestamps are not available for this page.")), 1)) : createCommentVNode("", true),
+			_cache[16] || (_cache[16] = createTextVNode()),
+			_ctx.available && _ctx.resources.length ? (openBlock(), createElementBlock("table", _hoisted_12$1, [
+				createBaseVNode("thead", null, [createBaseVNode("tr", null, [
+					createBaseVNode("th", _hoisted_13$1, toDisplayString(_ctx.$_("Time difference")), 1),
+					_cache[6] || (_cache[6] = createTextVNode()),
+					createBaseVNode("th", _hoisted_14$1, toDisplayString(_ctx.$_("Captured")), 1),
+					_cache[7] || (_cache[7] = createTextVNode()),
+					createBaseVNode("th", _hoisted_15$1, toDisplayString(_ctx.$_("Content-Type")), 1),
+					_cache[8] || (_cache[8] = createTextVNode()),
+					createBaseVNode("th", _hoisted_16$1, toDisplayString(_ctx.$_("Status")), 1),
+					_cache[9] || (_cache[9] = createTextVNode()),
+					createBaseVNode("th", _hoisted_17$1, toDisplayString(_ctx.$_("Resource URL")), 1)
+				])]),
+				_cache[14] || (_cache[14] = createTextVNode()),
+				createBaseVNode("tbody", null, [(openBlock(true), createElementBlock(Fragment, null, renderList(_ctx.resources, (res) => {
+					return openBlock(), createElementBlock("tr", { key: res.replayUrl }, [
+						createBaseVNode("td", { class: normalizeClass(["timediff-diff", $options.diffClass(res.diff)]) }, toDisplayString(res.diff !== null ? $options.formatDiff(res.diff) : res.notArchived ? _ctx.$_("not archived") : _ctx.$_("unknown")), 3),
+						_cache[10] || (_cache[10] = createTextVNode()),
+						createBaseVNode("td", _hoisted_18$1, toDisplayString(res.timestamp ? $options.formatTimestamp(res.timestamp) : _ctx.$_("unknown")), 1),
+						_cache[11] || (_cache[11] = createTextVNode()),
+						createBaseVNode("td", _hoisted_19$1, toDisplayString(res.mime || ""), 1),
+						_cache[12] || (_cache[12] = createTextVNode()),
+						createBaseVNode("td", null, toDisplayString(res.status || ""), 1),
+						_cache[13] || (_cache[13] = createTextVNode()),
+						createBaseVNode("td", _hoisted_20$1, [createBaseVNode("a", {
+							href: res.replayUrl,
+							target: "_blank",
+							rel: "noopener",
+							title: res.url
+						}, toDisplayString(res.url), 9, _hoisted_21$1)])
+					]);
+				}), 128))])
+			])) : createCommentVNode("", true)
+		]);
+	}
+	var TimediffPanel_default = _plugin_vue_export_helper_default(_sfc_main$1, [["render", _sfc_render$1]]);
+	// src/App.vue
 	var _sfc_main = {
 		name: "PywbReplayApp",
 		data: function() {
@@ -5499,6 +5855,7 @@ var VueUI = (function(exports) {
 				msgs: [],
 				showFullView: false,
 				showTimelineView: false,
+				showTimediffView: false,
 				maxTimelineZoomLevel: PywbPeriod.Type.day,
 				config: {
 					title: "",
@@ -5512,7 +5869,8 @@ var VueUI = (function(exports) {
 		components: {
 			Timeline: Timeline_default,
 			TimelineBreadcrumbs: TimelineBreadcrumbs_default,
-			CalendarYear: CalendarYear_default
+			CalendarYear: CalendarYear_default,
+			TimediffPanel: TimediffPanel_default
 		},
 		emits: ["show-snapshot", "data-set-and-render-completed"],
 		mounted: function() {
@@ -5539,6 +5897,12 @@ var VueUI = (function(exports) {
 			},
 			printingEnabled() {
 				return !this.config.disablePrinting;
+			},
+			timediffEnabled() {
+				return !!this.config.enableTimediff;
+			},
+			timediffKey() {
+				return this.config.url + " " + (this.currentSnapshot ? this.currentSnapshot.id : "");
 			},
 			previousSnapshot() {
 				if (!this.currentSnapshotIndex) return null;
@@ -5589,6 +5953,14 @@ var VueUI = (function(exports) {
 					const ts = this.config.timestamp === void 0 ? "*" : this.config.timestamp;
 					window.location.href = this.config.prefix + ts + (ts ? "/" : "") + newUrl;
 				}
+			},
+			toggleFullView() {
+				this.showFullView = !this.showFullView;
+				if (this.showFullView) this.showTimediffView = false;
+			},
+			toggleTimediffView() {
+				this.showTimediffView = !this.showTimediffView;
+				if (this.showTimediffView) this.showFullView = false;
 			},
 			toggleTimelineView() {
 				this.showTimelineView = !this.showTimelineView;
@@ -5677,56 +6049,71 @@ var VueUI = (function(exports) {
 	var _hoisted_17 = ["aria-pressed", "title"];
 	var _hoisted_18 = { class: "nav-item" };
 	var _hoisted_19 = ["aria-pressed", "title"];
-	var _hoisted_20 = { class: "nav-item" };
-	var _hoisted_21 = ["aria-pressed", "title"];
-	var _hoisted_22 = {
+	var _hoisted_20 = {
 		key: 0,
+		class: "nav-item"
+	};
+	var _hoisted_21 = ["aria-pressed", "title"];
+	var _hoisted_22 = { class: "nav-item" };
+	var _hoisted_23 = ["aria-pressed", "title"];
+	var _hoisted_24 = {
+		key: 1,
 		class: "nav-item dropdown"
 	};
-	var _hoisted_23 = ["title"];
-	var _hoisted_24 = ["title"];
-	var _hoisted_25 = {
+	var _hoisted_25 = ["title"];
+	var _hoisted_26 = ["title"];
+	var _hoisted_27 = {
 		class: "dropdown-menu dropdown-menu-right",
 		"aria-labelledby": "locale-dropdown"
 	};
-	var _hoisted_26 = ["href"];
-	var _hoisted_27 = {
+	var _hoisted_28 = ["href"];
+	var _hoisted_29 = {
 		key: 0,
 		class: "hidden"
 	};
-	var _hoisted_28 = { key: 1 };
-	var _hoisted_29 = { class: "strong mr-1" };
-	var _hoisted_30 = {
+	var _hoisted_30 = { key: 1 };
+	var _hoisted_31 = { class: "strong mr-1" };
+	var _hoisted_32 = {
 		key: 0,
 		class: "ml-1"
 	};
-	var _hoisted_31 = {
+	var _hoisted_33 = {
 		key: 0,
 		class: "mr-1"
 	};
-	var _hoisted_32 = { class: "card border-top-0 border-left-0 border-right-0 timeline-wrap" };
-	var _hoisted_33 = {
+	var _hoisted_34 = { class: "card border-top-0 border-left-0 border-right-0 timeline-wrap" };
+	var _hoisted_35 = {
 		key: 0,
 		class: "card-body"
 	};
-	var _hoisted_34 = { class: "row" };
-	var _hoisted_35 = { class: "col col-12" };
-	var _hoisted_36 = { class: "col col-12 mt-2" };
-	var _hoisted_37 = {
+	var _hoisted_36 = { class: "row" };
+	var _hoisted_37 = { class: "col col-12" };
+	var _hoisted_38 = { class: "col col-12 mt-2" };
+	var _hoisted_39 = {
 		key: 0,
 		class: "card",
 		id: "calendar-card"
 	};
-	var _hoisted_38 = {
+	var _hoisted_40 = {
 		class: "card-body",
 		id: "calendar-card-body"
+	};
+	var _hoisted_41 = {
+		key: 1,
+		class: "card",
+		id: "timediff-card"
+	};
+	var _hoisted_42 = {
+		class: "card-body",
+		id: "timediff-card-body"
 	};
 	function _sfc_render(_ctx, _cache, $props, $setup, $data, $options) {
 		const _component_TimelineBreadcrumbs = resolveComponent("TimelineBreadcrumbs");
 		const _component_Timeline = resolveComponent("Timeline");
 		const _component_CalendarYear = resolveComponent("CalendarYear");
+		const _component_TimediffPanel = resolveComponent("TimediffPanel");
 		return openBlock(), createElementBlock("div", {
-			class: normalizeClass(["app", { expanded: _ctx.showTimelineView || _ctx.showFullView }]),
+			class: normalizeClass(["app", { expanded: _ctx.showTimelineView || _ctx.showFullView || _ctx.showTimediffView }]),
 			"data-app": "webrecorder-replay-app"
 		}, [
 			createBaseVNode("nav", {
@@ -5746,7 +6133,7 @@ var VueUI = (function(exports) {
 					id: "logo-img",
 					alt: _ctx.$_("Logo")
 				}, null, 8, _hoisted_4)])),
-				_cache[16] || (_cache[16] = createTextVNode()),
+				_cache[19] || (_cache[19] = createTextVNode()),
 				createBaseVNode("div", _hoisted_5, [createBaseVNode("form", {
 					class: "form-inline my-2 my-md-0 mx-lg-auto",
 					role: "search",
@@ -5759,7 +6146,7 @@ var VueUI = (function(exports) {
 					"aria-label": _ctx.$_("Search for archival capture of URL"),
 					title: _ctx.$_("Search for archival capture of URL")
 				}, null, 8, _hoisted_6)], 32)]),
-				_cache[17] || (_cache[17] = createTextVNode()),
+				_cache[20] || (_cache[20] = createTextVNode()),
 				createBaseVNode("button", {
 					class: "navbar-toggler btn btn-sm",
 					id: "collapse-button",
@@ -5769,8 +6156,8 @@ var VueUI = (function(exports) {
 					"aria-controls": "navbarCollapse",
 					"aria-expanded": "false",
 					"aria-label": _ctx.$_("Toggle navigation")
-				}, [..._cache[6] || (_cache[6] = [createBaseVNode("span", { class: "navbar-toggler-icon" }, null, -1)])], 8, _hoisted_7),
-				_cache[18] || (_cache[18] = createTextVNode()),
+				}, [..._cache[7] || (_cache[7] = [createBaseVNode("span", { class: "navbar-toggler-icon" }, null, -1)])], 8, _hoisted_7),
+				_cache[21] || (_cache[21] = createTextVNode()),
 				createBaseVNode("div", _hoisted_8, [createBaseVNode("ul", _hoisted_9, [
 					createBaseVNode("li", _hoisted_10, [$options.previousSnapshot ? (openBlock(), createElementBlock("button", {
 						key: 0,
@@ -5785,7 +6172,7 @@ var VueUI = (function(exports) {
 						class: "fas fa-arrow-left",
 						title: _ctx.$_("Previous capture")
 					}, null, 8, _hoisted_12)], 10, _hoisted_11)) : createCommentVNode("", true)]),
-					_cache[11] || (_cache[11] = createTextVNode()),
+					_cache[13] || (_cache[13] = createTextVNode()),
 					createBaseVNode("li", _hoisted_13, [$options.nextSnapshot ? (openBlock(), createElementBlock("button", {
 						key: 0,
 						class: normalizeClass(["btn btn-sm", {
@@ -5799,7 +6186,7 @@ var VueUI = (function(exports) {
 						class: "fas fa-arrow-right",
 						title: _ctx.$_("Next capture")
 					}, null, 8, _hoisted_15)], 10, _hoisted_14)) : createCommentVNode("", true)]),
-					_cache[12] || (_cache[12] = createTextVNode()),
+					_cache[14] || (_cache[14] = createTextVNode()),
 					createBaseVNode("li", _hoisted_16, [createBaseVNode("button", {
 						class: normalizeClass(["btn btn-sm", {
 							active: _ctx.showFullView,
@@ -5807,10 +6194,10 @@ var VueUI = (function(exports) {
 							"btn-outline-dark": !$options.lightButtons
 						}]),
 						"aria-pressed": _ctx.showFullView ? true : false,
-						onClick: _cache[3] || (_cache[3] = ($event) => _ctx.showFullView = !_ctx.showFullView),
+						onClick: _cache[3] || (_cache[3] = (...args) => $options.toggleFullView && $options.toggleFullView(...args)),
 						title: _ctx.showFullView ? _ctx.$_("Hide calendar") : _ctx.$_("Show calendar")
-					}, [..._cache[7] || (_cache[7] = [createBaseVNode("i", { class: "far fa-calendar-alt" }, null, -1)])], 10, _hoisted_17)]),
-					_cache[13] || (_cache[13] = createTextVNode()),
+					}, [..._cache[8] || (_cache[8] = [createBaseVNode("i", { class: "far fa-calendar-alt" }, null, -1)])], 10, _hoisted_17)]),
+					_cache[15] || (_cache[15] = createTextVNode()),
 					createBaseVNode("li", _hoisted_18, [createBaseVNode("button", {
 						class: normalizeClass(["btn btn-sm", {
 							active: _ctx.showTimelineView,
@@ -5820,20 +6207,31 @@ var VueUI = (function(exports) {
 						"aria-pressed": _ctx.showTimelineView,
 						onClick: _cache[4] || (_cache[4] = (...args) => $options.toggleTimelineView && $options.toggleTimelineView(...args)),
 						title: _ctx.showTimelineView ? _ctx.$_("Hide timeline") : _ctx.$_("Show timeline")
-					}, [..._cache[8] || (_cache[8] = [createBaseVNode("i", { class: "far fa-chart-bar" }, null, -1)])], 10, _hoisted_19)]),
-					_cache[14] || (_cache[14] = createTextVNode()),
-					createBaseVNode("li", _hoisted_20, [$options.printingEnabled && $options.hasReplayFrame() ? (openBlock(), createElementBlock("button", {
+					}, [..._cache[9] || (_cache[9] = [createBaseVNode("i", { class: "far fa-chart-bar" }, null, -1)])], 10, _hoisted_19)]),
+					_cache[16] || (_cache[16] = createTextVNode()),
+					$options.timediffEnabled && $options.hasReplayFrame() ? (openBlock(), createElementBlock("li", _hoisted_20, [createBaseVNode("button", {
+						class: normalizeClass(["btn btn-sm", {
+							active: _ctx.showTimediffView,
+							"btn-outline-light": $options.lightButtons,
+							"btn-outline-dark": !$options.lightButtons
+						}]),
+						"aria-pressed": _ctx.showTimediffView,
+						onClick: _cache[5] || (_cache[5] = (...args) => $options.toggleTimediffView && $options.toggleTimediffView(...args)),
+						title: _ctx.showTimediffView ? _ctx.$_("Hide resource timestamps") : _ctx.$_("Show resource timestamps")
+					}, [..._cache[10] || (_cache[10] = [createBaseVNode("i", { class: "far fa-clock" }, null, -1)])], 10, _hoisted_21)])) : createCommentVNode("", true),
+					_cache[17] || (_cache[17] = createTextVNode()),
+					createBaseVNode("li", _hoisted_22, [$options.printingEnabled && $options.hasReplayFrame() ? (openBlock(), createElementBlock("button", {
 						key: 0,
 						class: normalizeClass(["btn btn-sm", {
 							"btn-outline-light": $options.lightButtons,
 							"btn-outline-dark": !$options.lightButtons
 						}]),
 						"aria-pressed": $options.printReplayFrame,
-						onClick: _cache[5] || (_cache[5] = (...args) => $options.printReplayFrame && $options.printReplayFrame(...args)),
+						onClick: _cache[6] || (_cache[6] = (...args) => $options.printReplayFrame && $options.printReplayFrame(...args)),
 						title: _ctx.$_("Print")
-					}, [..._cache[9] || (_cache[9] = [createBaseVNode("i", { class: "fas fa-print" }, null, -1)])], 10, _hoisted_21)) : createCommentVNode("", true)]),
-					_cache[15] || (_cache[15] = createTextVNode()),
-					$options.localesAreSet ? (openBlock(), createElementBlock("li", _hoisted_22, [
+					}, [..._cache[11] || (_cache[11] = [createBaseVNode("i", { class: "fas fa-print" }, null, -1)])], 10, _hoisted_23)) : createCommentVNode("", true)]),
+					_cache[18] || (_cache[18] = createTextVNode()),
+					$options.localesAreSet ? (openBlock(), createElementBlock("li", _hoisted_24, [
 						createBaseVNode("button", {
 							class: normalizeClass(["btn btn-sm dropdown-toggle", {
 								"btn-outline-light": $options.lightButtons,
@@ -5848,41 +6246,41 @@ var VueUI = (function(exports) {
 						}, [createBaseVNode("i", {
 							class: "fas fa-globe-africa",
 							title: _ctx.$_("Language:")
-						}, null, 8, _hoisted_24)], 10, _hoisted_23),
-						_cache[10] || (_cache[10] = createTextVNode()),
-						createBaseVNode("div", _hoisted_25, [(openBlock(true), createElementBlock(Fragment, null, renderList(_ctx.config.allLocales, (locPath, key) => {
+						}, null, 8, _hoisted_26)], 10, _hoisted_25),
+						_cache[12] || (_cache[12] = createTextVNode()),
+						createBaseVNode("div", _hoisted_27, [(openBlock(true), createElementBlock(Fragment, null, renderList(_ctx.config.allLocales, (locPath, key) => {
 							return openBlock(), createElementBlock("a", {
 								class: "dropdown-item",
 								key,
 								href: locPath + (_ctx.currentSnapshot ? _ctx.currentSnapshot.id : "*") + "/" + _ctx.config.url
-							}, toDisplayString(key), 9, _hoisted_26);
+							}, toDisplayString(key), 9, _hoisted_28);
 						}), 128))])
 					])) : createCommentVNode("", true)
 				])])
 			], 4),
-			_cache[22] || (_cache[22] = createTextVNode()),
+			_cache[25] || (_cache[25] = createTextVNode()),
 			createBaseVNode("nav", {
 				class: "navbar navbar-light justify-content-center title-nav fixed-top",
 				id: "second-navbar",
 				style: normalizeStyle($options.navbarStyle)
 			}, [
-				!_ctx.currentSnapshot ? (openBlock(), createElementBlock("span", _hoisted_27, "\u00A0")) : createCommentVNode("", true),
-				_cache[20] || (_cache[20] = createTextVNode()),
-				_ctx.currentSnapshot ? (openBlock(), createElementBlock("span", _hoisted_28, [
-					createBaseVNode("span", _hoisted_29, [createTextVNode(toDisplayString(_ctx.$_("Current Capture")) + ": \n          ", 1), _ctx.config.title ? (openBlock(), createElementBlock("span", _hoisted_30, toDisplayString(_ctx.config.title), 1)) : createCommentVNode("", true)]),
-					_cache[19] || (_cache[19] = createTextVNode()),
-					_ctx.config.title ? (openBlock(), createElementBlock("span", _hoisted_31, "|")) : createCommentVNode("", true),
+				!_ctx.currentSnapshot ? (openBlock(), createElementBlock("span", _hoisted_29, "\u00A0")) : createCommentVNode("", true),
+				_cache[23] || (_cache[23] = createTextVNode()),
+				_ctx.currentSnapshot ? (openBlock(), createElementBlock("span", _hoisted_30, [
+					createBaseVNode("span", _hoisted_31, [createTextVNode(toDisplayString(_ctx.$_("Current Capture")) + ": \n          ", 1), _ctx.config.title ? (openBlock(), createElementBlock("span", _hoisted_32, toDisplayString(_ctx.config.title), 1)) : createCommentVNode("", true)]),
+					_cache[22] || (_cache[22] = createTextVNode()),
+					_ctx.config.title ? (openBlock(), createElementBlock("span", _hoisted_33, "|")) : createCommentVNode("", true),
 					createTextVNode(" " + toDisplayString(_ctx.currentSnapshot.getTimeDateFormatted()), 1)
 				])) : createCommentVNode("", true)
 			], 4),
-			_cache[23] || (_cache[23] = createTextVNode()),
-			createBaseVNode("div", _hoisted_32, [_ctx.currentPeriod && _ctx.showTimelineView ? (openBlock(), createElementBlock("div", _hoisted_33, [createBaseVNode("div", _hoisted_34, [
-				createBaseVNode("div", _hoisted_35, [createVNode(_component_TimelineBreadcrumbs, {
+			_cache[26] || (_cache[26] = createTextVNode()),
+			createBaseVNode("div", _hoisted_34, [_ctx.currentPeriod && _ctx.showTimelineView ? (openBlock(), createElementBlock("div", _hoisted_35, [createBaseVNode("div", _hoisted_36, [
+				createBaseVNode("div", _hoisted_37, [createVNode(_component_TimelineBreadcrumbs, {
 					period: _ctx.currentPeriod,
 					onGotoPeriod: $options.gotoPeriod
 				}, null, 8, ["period", "onGotoPeriod"])]),
-				_cache[21] || (_cache[21] = createTextVNode()),
-				createBaseVNode("div", _hoisted_36, [createVNode(_component_Timeline, {
+				_cache[24] || (_cache[24] = createTextVNode()),
+				createBaseVNode("div", _hoisted_38, [createVNode(_component_Timeline, {
 					period: _ctx.currentPeriod,
 					highlight: _ctx.timelineHighlight,
 					"current-snapshot": _ctx.currentSnapshot,
@@ -5896,8 +6294,8 @@ var VueUI = (function(exports) {
 					"onGotoPeriod"
 				])])
 			])])) : createCommentVNode("", true)]),
-			_cache[24] || (_cache[24] = createTextVNode()),
-			_ctx.currentPeriod && _ctx.showFullView && _ctx.currentPeriod.children.length ? (openBlock(), createElementBlock("div", _hoisted_37, [createBaseVNode("div", _hoisted_38, [createVNode(_component_CalendarYear, {
+			_cache[27] || (_cache[27] = createTextVNode()),
+			_ctx.currentPeriod && _ctx.showFullView && _ctx.currentPeriod.children.length ? (openBlock(), createElementBlock("div", _hoisted_39, [createBaseVNode("div", _hoisted_40, [createVNode(_component_CalendarYear, {
 				period: _ctx.currentPeriod,
 				"current-snapshot": _ctx.currentSnapshot,
 				onGotoPeriod: $options.gotoPeriod
@@ -5905,12 +6303,13 @@ var VueUI = (function(exports) {
 				"period",
 				"current-snapshot",
 				"onGotoPeriod"
-			])])])) : createCommentVNode("", true)
+			])])])) : createCommentVNode("", true),
+			_cache[28] || (_cache[28] = createTextVNode()),
+			$options.timediffEnabled && _ctx.showTimediffView ? (openBlock(), createElementBlock("div", _hoisted_41, [createBaseVNode("div", _hoisted_42, [(openBlock(), createBlock(_component_TimediffPanel, { key: $options.timediffKey }))])])) : createCommentVNode("", true)
 		], 2);
 	}
 	var App_default = _plugin_vue_export_helper_default(_sfc_main, [["render", _sfc_render]]);
-	//#endregion
-	//#region \0virtual:css-injected-by-js
+	// \0virtual:css-injected-by-js
 	function injectCSS(opts) {
 		if (typeof globalThis === "undefined") return;
 		globalThis.__VITE_CSS_INJECT_OPTS__ = opts || {};
@@ -5924,8 +6323,7 @@ var VueUI = (function(exports) {
 		globalThis.__VITE_CSS_QUEUE__ = [];
 		globalThis.__VITE_CSS_EXECUTED__ = exec;
 	}
-	//#endregion
-	//#region src/index.js
+	// src/index.js
 	function main(config, locale, i18nStrings) {
 		injectCSS();
 		PywbI18N.init(locale, i18nStrings);
@@ -6095,7 +6493,6 @@ var VueUI = (function(exports) {
 			}
 		}
 	};
-	//#endregion
 	exports.main = main;
 	return exports;
 })({});

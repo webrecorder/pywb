@@ -83,6 +83,36 @@ For example:
     disable_printing: true
 
 
+Resource Timestamps
+^^^^^^^^^^^^^^^^^^^
+
+The replay header can show a list of all archived resources used to build the replayed page, with the time difference between when each resource and the page itself were captured.
+
+This is turned off by default. It can be enabled by setting ``ui.enable_timediff`` in ``config.yaml``:
+
+.. code:: yaml
+
+  ui:
+    enable_timediff: true
+
+When enabled, a clock button appears to the right of the calendar and timeline buttons. It opens a list of every response loaded in the replay frame, including images, stylesheets, scripts, fonts, audio, video, data fetched by scripts and nested frames. For each resource it shows:
+
+* the time difference to the page, as one whole unit: seconds, minutes, hours, days or years (of 365 days). A minus sign means the resource was captured before the page, a plus sign after it.
+* the date and time of the capture that was served, as ``YYYY-MM-DD HH:MM:SS UTC``
+* the archived ``Content-Type`` (``type/subtype``, without parameters such as ``charset``) and the archived HTTP status, as recorded before any rewriting by pywb
+* the original URL, linking to the archived resource
+
+The list also shows the capture time of the page and the largest differences before and after it.
+
+The information comes only from the responses actually loaded by the browser, not from a separate index lookup. When the option is enabled, pywb adds a ``Server-Timing`` header to each response served from the archive, with the timestamp, archived HTTP status and archived media type of the capture used, for example::
+
+  Server-Timing: pywb-ts;desc="20200615120000", pywb-status;desc="200", pywb-mime;desc="image/png"
+
+The banner reads these values with the browser's `Performance API <https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming/serverTiming>`_. Only pywb replay URLs from the replayed page and its frames are listed, so pywb's own files (the banner, ``wombat.js`` and other static files) never appear.
+
+A resource that pywb could not find in the archive is listed as *not archived*. If the browser did not report a timestamp for a resource, it is shown as *unknown* rather than estimated. The list reflects the resources loaded when it was opened; resources loaded later, for example when scrolling, can be added with the refresh button.
+
+
 Banner Colors
 ^^^^^^^^^^^^^
 

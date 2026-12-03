@@ -1,4 +1,5 @@
 from io import BytesIO
+import re
 
 import requests
 from fakeredis import FakeStrictRedis
@@ -32,6 +33,9 @@ class RewriterApp(object):
 
     DEFAULT_CSP = "default-src 'unsafe-eval' 'unsafe-inline' 'self' data: blob: mediastream: ws: wss: ; form-action 'self'"
     FRAME_CSP = "frame-src 'self'"
+
+    # media types safe to place in a Server-Timing quoted-string (timediff)
+    TIMEDIFF_MIME_RX = re.compile(r'^[\w.+-]+/[\w.+-]+$')
 
     def __init__(self, framed_replay=False, jinja_env=None, config=None, paths=None):
         """Initialize a new instance of RewriterApp
@@ -570,6 +574,12 @@ class RewriterApp(object):
 
         urlrewriter.rewrite_opts['ua_string'] = environ.get('HTTP_USER_AGENT')
 
+        # archived status and Content-Type, before rewriting may change them (timediff)
+        archived_headers = None
+        if record.http_headers:
+            archived_headers = (record.http_headers.get_statuscode(),
+                                record.http_headers.get_header('Content-Type'))
+
         result = content_rw(record, urlrewriter, cookie_rewriter, head_insert_func, cdx, environ)
 
         status_headers, gen, is_rw = result
@@ -608,6 +618,7 @@ class RewriterApp(object):
 
         if not is_proxy:
             self.add_csp_header(wb_url, status_headers)
+            self._add_timediff_header(cdx, status_headers, kwargs, archived_headers)
 
         response = WbResponse(status_headers, gen)
 
@@ -967,6 +978,44 @@ class RewriterApp(object):
 
     def _add_custom_params(self, cdx, headers, kwargs, record):
         pass
+
+    def _add_timediff_header(self, cdx, status_headers, kwargs, archived_headers=None):
+        """If the timediff banner feature is enabled (``ui.enable_timediff``),
+        adds a ``Server-Timing`` header with the timestamp, archived HTTP status
+        and archived media type of the capture actually used to serve this
+        response.
+        The banner reads it from the browser's Performance API to show when
+        each resource was archived. Live responses are not archival and are
+        left untouched.
+
+        :param CDXObject cdx: The CDX entry of the served capture
+        :param warcio.StatusAndHeaders status_headers: The response headers
+        :param dict kwargs: The request kwargs, including the ``ui`` config
+        :param tuple|None archived_headers: (status code, Content-Type) of the
+            archived record, as recorded (before any rewriting)
+        :rtype: None
+        """
+        if not kwargs.get('ui', {}).get('enable_timediff'):
+            return
+
+        timestamp = cdx.get('timestamp')
+        if not timestamp or not timestamp.isdigit() or cdx.get('is_live'):
+            return
+
+        metrics = ['pywb-ts;desc="{0}"'.format(timestamp)]
+
+        status, content_type = archived_headers or (None, None)
+
+        if status and status.isdigit():
+            metrics.append('pywb-status;desc="{0}"'.format(status))
+
+        if content_type:
+            # type/subtype as archived, without parameters such as charset
+            mime = content_type.split(';', 1)[0].strip()
+            if self.TIMEDIFF_MIME_RX.match(mime):
+                metrics.append('pywb-mime;desc="{0}"'.format(mime))
+
+        status_headers.headers.append(('Server-Timing', ', '.join(metrics)))
 
     def get_top_frame_params(self, wb_url, kwargs):
         return {'metadata': kwargs.get('metadata', {}),

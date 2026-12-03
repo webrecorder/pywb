@@ -1,5 +1,5 @@
 <template>
-  <div class="app" :class="{expanded: showTimelineView || showFullView }" data-app="webrecorder-replay-app">
+  <div class="app" :class="{expanded: showTimelineView || showFullView || showTimediffView }" data-app="webrecorder-replay-app">
     <!-- Top navbar -->
     <nav
       class="navbar navbar-light navbar-expand-lg fixed-top top-navbar justify-content-center"
@@ -62,7 +62,7 @@
               class="btn btn-sm"
               :class="{active: showFullView, 'btn-outline-light': lightButtons, 'btn-outline-dark': !lightButtons}"
               :aria-pressed="(showFullView ? true : false)"
-              @click="showFullView = !showFullView"
+              @click="toggleFullView"
               :title="(showFullView ? $_('Hide calendar') : $_('Show calendar'))">
               <i class="far fa-calendar-alt"></i>
             </button>
@@ -75,6 +75,16 @@
               @click="toggleTimelineView"
               :title="(showTimelineView ? $_('Hide timeline') : $_('Show timeline'))">
               <i class="far fa-chart-bar"></i>
+            </button>
+          </li>
+          <li class="nav-item" v-if="timediffEnabled && hasReplayFrame()">
+            <button
+              class="btn btn-sm"
+              :class="{active: showTimediffView, 'btn-outline-light': lightButtons, 'btn-outline-dark': !lightButtons}"
+              :aria-pressed="showTimediffView"
+              @click="toggleTimediffView"
+              :title="(showTimediffView ? $_('Hide resource timestamps') : $_('Show resource timestamps'))">
+              <i class="far fa-clock"></i>
             </button>
           </li>
           <li class="nav-item">
@@ -165,6 +175,13 @@
         </CalendarYear>
       </div>
     </div>
+
+    <!-- Resource timestamps (timediff) -->
+    <div class="card" id="timediff-card" v-if="timediffEnabled && showTimediffView">
+      <div class="card-body" id="timediff-card-body">
+        <TimediffPanel :key="timediffKey"></TimediffPanel>
+      </div>
+    </div>
     
   </div>
 </template>
@@ -173,6 +190,7 @@
 import Timeline from "./components/Timeline.vue";
 import TimelineBreadcrumbs from "./components/TimelineBreadcrumbs.vue";
 import CalendarYear from "./components/CalendarYear.vue";
+import TimediffPanel from "./components/TimediffPanel.vue";
 
 import { PywbSnapshot, PywbPeriod } from "./model.js";
 
@@ -188,6 +206,7 @@ export default {
       msgs: [],
       showFullView: false,
       showTimelineView: false,
+      showTimediffView: false,
       maxTimelineZoomLevel: PywbPeriod.Type.day,
       config: {
         title: "",
@@ -198,7 +217,7 @@ export default {
       locales: [],
     };
   },
-  components: {Timeline, TimelineBreadcrumbs, CalendarYear},
+  components: {Timeline, TimelineBreadcrumbs, CalendarYear, TimediffPanel},
   emits: ["show-snapshot", "data-set-and-render-completed"],
   mounted: function() {
     // add empty unload event listener to make this page bfcache ineligible.
@@ -229,6 +248,13 @@ export default {
     },
     printingEnabled() {
       return !this.config.disablePrinting;
+    },
+    timediffEnabled() {
+      return !!this.config.enableTimediff;
+    },
+    timediffKey() {
+      // reload the resource list when another page or capture is replayed
+      return this.config.url + " " + (this.currentSnapshot ? this.currentSnapshot.id : "");
     },
     previousSnapshot() {
       if (!this.currentSnapshotIndex) {
@@ -311,6 +337,19 @@ export default {
       if (newUrl !== this.config.url) {
         const ts = this.config.timestamp === undefined ? "*" : this.config.timestamp;
         window.location.href = this.config.prefix + ts + (ts ? "/" : "") + newUrl;
+      }
+    },
+    toggleFullView() {
+      this.showFullView = !this.showFullView;
+      // calendar and resource timestamps share the space below the navbar
+      if (this.showFullView) {
+        this.showTimediffView = false;
+      }
+    },
+    toggleTimediffView() {
+      this.showTimediffView = !this.showTimediffView;
+      if (this.showTimediffView) {
+        this.showFullView = false;
       }
     },
     toggleTimelineView() {
@@ -501,6 +540,13 @@ export default {
   }
 
   #calendar-card-body {
+    padding: 0;
+  }
+  #timediff-card {
+    overflow-y: auto;
+    max-height: 100%;
+  }
+  #timediff-card-body {
     padding: 0;
   }
   .strong {
