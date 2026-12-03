@@ -6,11 +6,11 @@ from warcio.timeutils import http_date_to_timestamp
 from .base_config_test import BaseConfigTest, fmod
 
 
-SERVER_TIMING_TS_RX = re.compile(r'pywb-ts;desc="(\d{14})"')
+SERVER_TIMING_TS_RX = re.compile(r'replay-ts;desc="(\d{14})"')
 
 
 def get_server_timing(resp):
-    """Return a dict of the pywb Server-Timing metrics, e.g. {'pywb-ts': '2014...'}"""
+    """Return a dict of the pywb Server-Timing metrics, e.g. {'replay-ts': '2014...'}"""
     value = resp.headers.get('Server-Timing')
     assert value, 'no Server-Timing header'
     metrics = {}
@@ -35,10 +35,10 @@ class TestTimediffEnabled(BaseConfigTest):
         metrics = get_server_timing(resp)
         served_ts = http_date_to_timestamp(resp.headers['Memento-Datetime'])
 
-        assert metrics['pywb-ts'] == served_ts
-        assert metrics['pywb-ts'] != '20140127000000'
-        assert metrics['pywb-status'] == '200'
-        assert metrics['pywb-mime'] == 'text/html'
+        assert metrics['replay-ts'] == served_ts
+        assert metrics['replay-ts'] != '20140127000000'
+        assert metrics['replay-status'] == '200'
+        assert metrics['replay-mime'] == 'text/html'
 
         # the timestamp in the header is the same as the one given to wombat
         assert 'wbinfo.timestamp = "{0}"'.format(served_ts) in resp.text
@@ -48,8 +48,8 @@ class TestTimediffEnabled(BaseConfigTest):
         assert resp.status_int == 200
 
         metrics = get_server_timing(resp)
-        assert metrics['pywb-ts'] == http_date_to_timestamp(resp.headers['Memento-Datetime'])
-        assert metrics['pywb-mime'] == 'text/css'
+        assert metrics['replay-ts'] == http_date_to_timestamp(resp.headers['Memento-Datetime'])
+        assert metrics['replay-mime'] == 'text/css'
 
     def test_resource_modifiers_have_served_timestamp(self):
         for mod in ('im_', 'js_', 'cs_', 'id_'):
@@ -62,8 +62,8 @@ class TestTimediffEnabled(BaseConfigTest):
         assert resp.status_int == 200
 
         metrics = get_server_timing(resp)
-        assert metrics['pywb-ts'] == '20140126201055'
-        assert metrics['pywb-mime'] == 'application/octet-stream'
+        assert metrics['replay-ts'] == '20140126201055'
+        assert metrics['replay-mime'] == 'application/octet-stream'
 
     def test_archived_redirect_has_timestamp(self, fmod):
         resp = self.get('/pywb/2014{0}/http://www.iana.org/domains/example', fmod)
@@ -71,7 +71,7 @@ class TestTimediffEnabled(BaseConfigTest):
 
         metrics = get_server_timing(resp)
         assert SERVER_TIMING_TS_RX.search(resp.headers['Server-Timing'])
-        assert metrics['pywb-status'] == '302'
+        assert metrics['replay-status'] == '302'
 
     def test_head_insert_keeps_all_timing_entries(self, fmod):
         resp = self.get('/pywb/20140127171238{0}/http://www.iana.org/', fmod)
@@ -104,7 +104,7 @@ class TestTimediffEnabled(BaseConfigTest):
         self.app.rewriterapp._add_timediff_header(cdx, status_headers,
                                                   {'ui': {'enable_timediff': True}},
                                                   ('200', 'text/"html"; charset=utf-8'))
-        assert status_headers.get_header('Server-Timing') == 'pywb-ts;desc="20260101000000", pywb-status;desc="200"'
+        assert status_headers.get_header('Server-Timing') == 'replay-ts;desc="20260101000000", replay-status;desc="200"'
 
     def test_mime_keeps_archived_type_subtype(self):
         status_headers = StatusAndHeaders('200 OK', [])
@@ -112,7 +112,7 @@ class TestTimediffEnabled(BaseConfigTest):
         self.app.rewriterapp._add_timediff_header(cdx, status_headers,
                                                   {'ui': {'enable_timediff': True}},
                                                   ('200', 'application/x-javascript; charset=ISO-8859-1'))
-        assert 'pywb-mime;desc="application/x-javascript"' in status_headers.get_header('Server-Timing')
+        assert 'replay-mime;desc="application/x-javascript"' in status_headers.get_header('Server-Timing')
 
     def test_mime_is_archived_value_not_rewritten(self):
         # requested as js_, pywb rewrites the Content-Type of this font to
@@ -121,12 +121,12 @@ class TestTimediffEnabled(BaseConfigTest):
         assert resp.headers['Content-Type'] == 'text/javascript'
 
         metrics = get_server_timing(resp)
-        assert metrics['pywb-mime'] == 'application/octet-stream'
+        assert metrics['replay-mime'] == 'application/octet-stream'
 
     def test_mime_strips_parameters_only(self):
         resp = self.testapp.get('/pywb/20140126201054id_/http://www.iana.org/_js/2013.1/iana.js')
         metrics = get_server_timing(resp)
-        assert metrics['pywb-mime'] == 'application/x-javascript'
+        assert metrics['replay-mime'] == 'application/x-javascript'
 
 
 # ============================================================================
