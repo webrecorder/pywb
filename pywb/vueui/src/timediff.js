@@ -118,11 +118,11 @@ export function parseReplayUrl(url, prefix) {
 export function readServerTiming(entry) {
   const result = {timestamp: null, status: null, mime: null};
   for (const metric of (entry.serverTiming || [])) {
-    if (metric.name === "pywb-ts" && /^\d{14}$/.test(metric.description)) {
+    if (metric.name === "replay-ts" && /^\d{14}$/.test(metric.description)) {
       result.timestamp = metric.description;
-    } else if (metric.name === "pywb-status") {
+    } else if (metric.name === "replay-status") {
       result.status = metric.description;
-    } else if (metric.name === "pywb-mime") {
+    } else if (metric.name === "replay-mime") {
       result.mime = metric.description;
     }
   }
