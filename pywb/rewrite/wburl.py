@@ -164,7 +164,7 @@ class WbUrl(BaseWbUrl):
             try:
                 rest.encode('ascii')
             except UnicodeEncodeError:
-                rest = quote(to_native_str(rest, 'utf-8'))
+                rest = quote(to_native_str(rest, 'utf-8'), safe="\t\n\r!#$%&'()*+,/:;=?@[\\]^`{|}")
 
             url += rest
 
