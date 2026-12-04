@@ -104,9 +104,9 @@ When enabled, a clock button appears to the right of the calendar and timeline b
 
 The list also shows the capture time of the page and the largest differences before and after it.
 
-The information comes only from the responses actually loaded by the browser, not from a separate index lookup. When the option is enabled, pywb adds a ``Server-Timing`` header to each response served from the archive, with the timestamp, archived HTTP status and archived media type of the capture used, for example::
+The information comes only from the responses actually loaded by the browser, not from a separate index lookup. When the option is enabled, pywb adds a ``Server-Timing`` header to each response served from the archive, with the archived timestamp, archived HTTP status and archived media type of the capture used, for example::
 
-  Server-Timing: pywb-ts;desc="20200615120000", pywb-status;desc="200", pywb-mime;desc="image/png"
+  Server-Timing: replay-ts;desc="20200615120000", replay-status;desc="200", replay-mime;desc="image/png"
 
 The banner reads these values with the browser's `Performance API <https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming/serverTiming>`_. Only pywb replay URLs from the replayed page and its frames are listed, so pywb's own files (the banner, ``wombat.js`` and other static files) never appear.
 

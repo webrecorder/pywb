@@ -1002,18 +1002,18 @@ class RewriterApp(object):
         if not timestamp or not timestamp.isdigit() or cdx.get('is_live'):
             return
 
-        metrics = ['pywb-ts;desc="{0}"'.format(timestamp)]
+        metrics = ['replay-ts;desc="{0}"'.format(timestamp)]
 
         status, content_type = archived_headers or (None, None)
 
         if status and status.isdigit():
-            metrics.append('pywb-status;desc="{0}"'.format(status))
+            metrics.append('replay-status;desc="{0}"'.format(status))
 
         if content_type:
             # type/subtype as archived, without parameters such as charset
             mime = content_type.split(';', 1)[0].strip()
             if self.TIMEDIFF_MIME_RX.match(mime):
-                metrics.append('pywb-mime;desc="{0}"'.format(mime))
+                metrics.append('replay-mime;desc="{0}"'.format(mime))
 
         status_headers.headers.append(('Server-Timing', ', '.join(metrics)))
 
