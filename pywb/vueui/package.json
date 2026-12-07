@@ -22,6 +22,7 @@
     "nanoid": "6.0.1",
     "immutable": "5.1.8",
     "brace-expansion": "1.1.15",
-    "postcss": "8.5.18"
+    "postcss": "8.5.18",
+    "cross-spawn": "7.1.2"
   }
 }
