@@ -484,7 +484,7 @@ The auto-fetch system is also implemented as part of wombat.
 Wombat was integrated into pywb upto 2.2.x. Starting with 2.3, wombat has been spun off into its own
 standalone JS module.
 
-For more information on wombat.js and client-side rewriting, see the `wombat README <https://github.com/webrecorder/wombat/blob/master/README.md>`_
+For more information on wombat.js and client-side rewriting, see the `wombat README <https://github.com/webrecorder/wombat/blob/main/README.md>`_
 
 
 .. _https-proxy:
@@ -633,7 +633,7 @@ Using `wsgiprox <https://github.com/webrecorder/wsgiprox>`_, pywb sets ``FrontEn
 
 Extensions to pywb can override ``proxy_route_request()`` to provide custom handling, such as setting the collection dynamically or based on external data sources.
 
-See the `wsgiprox README <https://github.com/webrecorder/wsgiprox/blob/master/README.rst>`_ for additional details on setting a proxy resolver.
+See the `wsgiprox README <https://github.com/webrecorder/wsgiprox/blob/main/README.rst>`_ for additional details on setting a proxy resolver.
 
 For more information on custom certificate authority (CA) installation, the `mitmproxy certificate page <http://docs.mitmproxy.org/en/stable/certinstall.html>`_ provides a good overview for installing a custom CA on different platforms.
 
