@@ -67,6 +67,17 @@ jobs:
           pip install -r requirements.txt -r browser_test_requirements.txt
           pip install -e .
 
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+          cache: yarn
+          cache-dependency-path: pywb/vueui/yarn.lock
+
+      # test against a fresh build of the Vue UI, to catch breakage from dependency updates
+      - name: Build Vue UI
+        run: ./build-vue-ui.sh
+
       - name: Install Playwright Chromium
         run: playwright install --with-deps --only-shell chromium
 
