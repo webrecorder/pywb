@@ -14,5 +14,6 @@ sphinx:
 # Install pywb itself so autodoc can import its modules
 python:
   install:
+    - requirements: docs/requirements.txt
     - method: pip
       path: .
