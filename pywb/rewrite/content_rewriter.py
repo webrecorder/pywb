@@ -224,7 +224,7 @@ class BaseContentRewriter(object):
         m = self.CHARSET_REGEX.search(buff)
         if m:
             charset = m.group(1)
-            charset = to_native_str(charset)
+            charset = to_native_str(charset).strip().lower()
 
         return charset
 
