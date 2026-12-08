@@ -11,6 +11,10 @@ class WabacReplay
     this.injectScripts = injectScripts;
     this.adblockUrl = undefined;
 
+    // The service worker takes the first path segment as the collection, so
+    // replay via /<coll>/ even when the top frame is at /<locale>/<coll>/.
+    this.replayPrefix = new URL(this.swScope + "/" + (this.isRoot ? "" : coll + "/"), window.location.href).href;
+
     this.queryParams = {"replayPrefix": ""};
     if (this.isRoot) {
       this.queryParams["root"] = "$root";
@@ -48,10 +52,10 @@ class WabacReplay
       extraConfig: {
         prefix: proxyPrefix,
         isLive: false,
-        baseUrl: this.prefix,
+        baseUrl: this.replayPrefix,
         baseUrlAppendReplay: true,
         noPostToGet: false,
-        archivePrefix: this.prefix,
+        archivePrefix: this.replayPrefix,
         archiveMod: "ir_",
         proxyPassErrors: true,
         adblockUrl: this.adblockUrl,
@@ -88,6 +92,6 @@ class WabacReplay
   // called by the Vue banner when the timeline is clicked
   load_url(url, ts) {
     const iframe = document.querySelector('#replay_iframe');
-    iframe.src = `${this.prefix}${ts}mp_/${url}`;
+    iframe.src = `${this.replayPrefix}${ts}mp_/${url}`;
   }
 }

@@ -59,7 +59,9 @@ class PywbServer(object):
 
         config_file = os.path.join(root, 'config-{0}.yaml'.format(name))
         with open(config_file, 'w') as fh:
-            yaml.safe_dump({'framed_replay': True, 'client_side_replay': client_side_replay}, fh)
+            # with locales, pages are also served under a /<locale>/ prefix
+            yaml.safe_dump({'framed_replay': True, 'client_side_replay': client_side_replay,
+                            'locales': ['en', 'es']}, fh)
 
         self.log = os.path.join(root, 'server-{0}.log'.format(name))
         self.stderr = open(self.log, 'w')
@@ -88,8 +90,8 @@ class PywbServer(object):
         with open(self.log) as fh:
             raise RuntimeError('pywb failed to start:\n' + fh.read())
 
-    def coll_url(self, path=''):
-        return '{0}/{1}/{2}'.format(self.url, COLL, path)
+    def coll_url(self, path='', locale=''):
+        return '{0}{1}/{2}/{3}'.format(self.url, '/' + locale if locale else '', COLL, path)
 
     def stop(self):
         self.proc.terminate()

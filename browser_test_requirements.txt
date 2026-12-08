@@ -2,3 +2,4 @@
 # Also needs a Playwright Chromium: playwright install chromium
 playwright
 pytest-playwright
+babel
