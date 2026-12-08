@@ -60,3 +60,6 @@ docs/_build/*
 # virtualenvs
 env/
 venv/
+
+# Playwright traces from the browser tests
+test-results/
