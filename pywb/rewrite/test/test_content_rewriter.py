@@ -175,6 +175,16 @@ class TestContentRewriter(object):
         assert ('Content-Type', 'text/html; charset=latin-1') in headers.headers
         assert b''.join(gen).decode('latin-1') == exp
 
+    def test_rewrite_html_meta_charset_uppercase_css_urls(self):
+        headers = {'Content-Type': 'text/html'}
+        content = u'<html><head><meta charset="UTF-8"></head><body><style>a { background: url(http://example.com/š.png) }</style>ž</body></html>'.encode('utf-8')
+
+        headers, gen, is_rw = self.rewrite_record(headers, content, ts='201701mp_')
+
+        exp = u'<html><head><meta charset="UTF-8"></head><body><style>a { background: url(http://localhost:8080/prefix/201701oe_/http://example.com/%C5%A1.png) }</style>ž</body></html>'
+        assert is_rw
+        assert b''.join(gen).decode('utf-8') == exp
+
     def test_rewrite_html_no_encoding_anchor(self):
         headers = {'Content-Type': 'text/html'}
         content = b'<html><body><a href="#\xe9xample-t\xe9st\xe9"></a></body></html>'
