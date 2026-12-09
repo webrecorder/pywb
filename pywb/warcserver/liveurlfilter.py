@@ -69,17 +69,20 @@ class PublicUrlFilter(object):
     a connection is blocked if its address is not public (private networks,
     loopback, link-local, carrier-grade NAT, reserved, multicast, ...),
     including the IPv6 forms that embed one of those IPv4 addresses, or is in
-    ``blocked_networks``.
+    ``blocked_networks``, unless it is in ``allowed_networks``.
 
     The url itself is only checked against ``blocked_domains``: its host is
     blocked if it is one of them, or a subdomain of one of them.
+
+    Loads from remote archives are not checked: their hosts are set in the
+    config.
 
     Connections through a proxy (eg. ``SOCKS_HOST``) are made to the proxy,
     so their addresses are not checked.
     """
     NAT64_NETWORK = ipaddress.ip_network('64:ff9b::/96')
 
-    OPTIONS = ('blocked_domains', 'blocked_networks')
+    OPTIONS = ('blocked_domains', 'blocked_networks', 'allowed_networks')
 
     def __init__(self, config=None):
         config = config or {}
@@ -94,6 +97,9 @@ class PublicUrlFilter(object):
         self.blocked_networks = [ipaddress.ip_network(network, strict=False)
                                  for network in self._get_list(config, 'blocked_networks')]
 
+        self.allowed_networks = [ipaddress.ip_network(network, strict=False)
+                                 for network in self._get_list(config, 'allowed_networks')]
+
     @staticmethod
     def _get_list(config, name):
         values = config.get(name) or []
@@ -103,8 +109,8 @@ class PublicUrlFilter(object):
         return [str(value) for value in values]
 
     def __call__(self, url, cdx=None):
-        """Return True if ``url`` is not in a blocked domain."""
-        if not self.blocked_domains:
+        """Return True if ``url`` is not a live web url in a blocked domain."""
+        if not self.blocked_domains or not cdx or not cdx.get('is_live'):
             return True
 
         host = (parse_url(url).host or '').strip('[]').rstrip('.').lower()
@@ -113,11 +119,21 @@ class PublicUrlFilter(object):
 
     def is_ip_blocked(self, addr):
         """Return True if ``addr`` is not a public IP address, or is in
-        ``blocked_networks``."""
+        ``blocked_networks``, and is not in ``allowed_networks``."""
         ip = ipaddress.ip_address(addr.split('%', 1)[0])
 
+        # an IPv4-mapped IPv6 address connects to the IPv4 address
+        if ip.version == 6 and ip.ipv4_mapped:
+            return self.is_ip_blocked(str(ip.ipv4_mapped))
+
+        if any(ip in network for network in self.allowed_networks):
+            return False
+
+        if any(ip in network for network in self.blocked_networks):
+            return True
+
         if ip.version == 6:
-            embedded = ip.ipv4_mapped or ip.sixtofour or (ip.teredo and ip.teredo[1])
+            embedded = ip.sixtofour or (ip.teredo and ip.teredo[1])
             if not embedded and ip in self.NAT64_NETWORK:
                 embedded = ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
             if embedded and self.is_ip_blocked(str(embedded)):
@@ -136,4 +152,4 @@ class PublicUrlFilter(object):
         if ip.is_reserved and ip not in self.NAT64_NETWORK:
             return True
 
-        return any(ip in network for network in self.blocked_networks)
+        return False

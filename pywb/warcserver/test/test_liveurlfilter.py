@@ -225,6 +225,8 @@ class TestLiveUrlFilter(HttpBinLiveTests, BaseTestClass):
 @pytest.mark.parametrize('addr', [
     '93.184.215.14',
     '2606:2800:21f:cb07:6820:80da:af6b:8b2c',
+    # IPv4-mapped public address
+    '::ffff:93.184.215.14',
     # NAT64 of a public address
     '64:ff9b::5db8:d70e',
 ])
@@ -255,17 +257,38 @@ def test_blocked_networks():
     assert is_ip_blocked('207.241.237.3') is False
 
 
+def test_allowed_networks():
+    is_ip_blocked = PublicUrlFilter({'allowed_networks': ['10.20.0.0/16', 'fd00:1::/32', '198.51.100.7'],
+                                     'blocked_networks': '198.51.100.0/24'}).is_ip_blocked
+
+    assert is_ip_blocked('10.20.1.1') is False
+    assert is_ip_blocked('::ffff:10.20.1.1') is False
+    assert is_ip_blocked('fd00:1::1') is False
+
+    # allowed_networks takes precedence
+    assert is_ip_blocked('198.51.100.7') is False
+    assert is_ip_blocked('198.51.100.8') is True
+
+    assert is_ip_blocked('10.21.0.1') is True
+    assert is_ip_blocked('127.0.0.1') is True
+
+
 def test_blocked_domains():
     is_url_allowed = PublicUrlFilter({'blocked_domains': ['internal.example.org', '.Other.Example.']})
+    live = {'is_live': 'true'}
 
     for url in ['http://internal.example.org/', 'https://INTERNAL.example.org./',
                 'http://www.internal.example.org:8080/', 'http://user:pass@sub.internal.example.org/',
                 'http://other.example/']:
-        assert is_url_allowed(url) is False, url
+        assert is_url_allowed(url, live) is False, url
 
     for url in ['http://www.notinternal.example.org/', 'http://internal.example.org.example.com/',
                 'http://10.0.0.1/']:
-        assert is_url_allowed(url) is True, url
+        assert is_url_allowed(url, live) is True, url
+
+    # loads from remote archives are not checked
+    assert is_url_allowed('http://internal.example.org/web/2020id_/http://example.com/',
+                          {'url': 'http://example.com/'}) is True
 
 
 def test_init_builtin():
@@ -273,7 +296,7 @@ def test_init_builtin():
         LiveUrlFilter.init({'blocked_domains': ['internal.example.org']})
         assert isinstance(LiveUrlFilter.func, PublicUrlFilter)
         assert GuardedConnectionMixin.is_ip_blocked == LiveUrlFilter.func.is_ip_blocked
-        assert LiveUrlFilter.is_allowed('http://internal.example.org/') is False
+        assert LiveUrlFilter.is_allowed('http://internal.example.org/', {'is_live': 'true'}) is False
 
         LiveUrlFilter.init(True)
         assert LiveUrlFilter.func.blocked_domains == []

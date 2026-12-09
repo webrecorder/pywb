@@ -193,8 +193,10 @@ Filtering Live Web Requests
 """""""""""""""""""""""""""
 
 When pywb is publicly accessible with a live web collection (or recording from the live web), any user can make pywb request
-any url, including urls on hosts only reachable from the pywb server, eg. internal services on a private network
-or cloud metadata endpoints.
+any url, including urls on hosts only reachable from the pywb server, eg. internal services on a private network.
+
+To restrict which urls may be requested, the ``live_url_filter`` option can be set to use the built-in filter or a custom
+filter function.
 
 Built-in Filter
 ~~~~~~~~~~~~~~~
@@ -220,6 +222,14 @@ A url is blocked if its host is one of the ``blocked_domains`` or a subdomain of
 if its address is in one of the ``blocked_networks``. As another domain could resolve to the same address, prefer
 ``blocked_networks`` to block a host.
 
+Networks that the live web collection may connect to (eg. an intranet to archive) can be allowed::
+
+  live_url_filter:
+    allowed_networks:
+      - 10.20.0.0/16
+
+An address in ``allowed_networks`` is allowed even if it is not public, or is also in ``blocked_networks``.
+
 Connections to the remote indexes and archives set in the config (eg. a ``memento``, ``cdx`` or ``remote`` index) are not
 checked, so they can be on a private network or on the pywb host.
 
@@ -230,24 +240,23 @@ A custom filter function can be set instead::
 
   live_url_filter: mypackage.filters:is_url_allowed
 
-The function is called before every request to the live web, or to a remote archive, as ``is_url_allowed(url, cdx)``,
+The function is called before every request to the live web, or to a remote archive (eg. a memento source), as ``is_url_allowed(url, cdx)``,
 where ``url`` is the url about to be requested and ``cdx`` is the capture being loaded: ``cdx['url']`` is the original url, and
 ``cdx.get('is_live')`` is set when loading from the live web. The function must return ``True`` to allow the request.
 If it returns a false value or raises an exception, the request is not made.
 
-A custom filter checks urls, not connections: if it resolves the host, the host is resolved again when connecting.
-
 Limitations
 ~~~~~~~~~~~
 
-The filter is an application-level check, to be used in addition to network-level controls, not instead of them:
+The filter is an application-level check, to be used in addition to network-level controls, not instead of them. It has some limitations:
 
 * When a proxy is used (eg. ``SOCKS_HOST``), the connection is made to the proxy and the proxy resolves the host,
   so the built-in filter does not check the addresses.
-* If the host resolves to a blocked address only when connecting (DNS rebinding), the connection is made, then closed
-  by the built-in filter before anything is sent, so the blocked host can still tell that pywb connected.
+* The host is resolved again when connecting, so a host can resolve to a public address when checked and to a blocked
+  address when connecting (DNS rebinding). The built-in filter then closes the connection before anything is sent,
+  but the blocked host can still tell that pywb connected.
 * For video info requests (the ``vi_`` modifier, only when ``youtube-dl`` is installed), only the initial url is checked.
-  The requests made by ``youtube-dl`` itself are not.
+  The requests made by ``youtube-dl`` itself, eg. following redirects, are not.
 
 For a publicly accessible deployment, it is recommended to also block connections to private network and link-local
 addresses (eg. cloud metadata endpoints) at the network level. Loopback addresses cannot be blocked this way, as pywb's
@@ -260,8 +269,6 @@ For example, when running pywb with systemd::
 
 ``IPAddressAllow`` takes precedence over ``IPAddressDeny``: allow the addresses of any services pywb uses (eg. Redis) and
 of any reverse proxy in front of pywb, as these rules also apply to incoming connections.
-
-Or with egress firewall rules on the pywb host, or a container network with no route to the private network.
 
 
 .. _auto-all:
