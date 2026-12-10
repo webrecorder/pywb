@@ -40,6 +40,8 @@ class FuzzyMatcher(object):
 
         self.fuzzy_search_limit = self.default_filters.get('fuzzy_search_limit')
 
+        self.fuzzy_scan_limit = self.default_filters.get('fuzzy_scan_limit')
+
         self.url_normalize_rx = [(re.compile(rule['match']), rule['replace']) for rule in self.default_filters['url_normalize']]
 
     def parse_fuzzy_rule(self, rule):
@@ -136,6 +138,10 @@ class FuzzyMatcher(object):
         for key in params.keys():
             if key not in self.FUZZY_SKIP_PARAMS:
                 fuzzy_params[key] = params[key]
+
+        # set after the request params, so that they can't raise or remove it
+        if self.fuzzy_scan_limit:
+            fuzzy_params['_scan_limit'] = self.fuzzy_scan_limit
 
         return matched_rule, fuzzy_params
 
