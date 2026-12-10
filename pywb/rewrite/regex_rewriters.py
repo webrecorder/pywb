@@ -117,7 +117,8 @@ if (!self.__WB_pmw) {{ self.__WB_pmw = function(obj) {{ this.__WB_source = obj; 
 
         rules = [
             # rewriting 'eval(...)' - invocation
-            (r'(?<!function)(?:\s|^)\beval\s*\(', self.replace_prefix_from(eval_str, 'eval'), 0),
+            # .. but not 'function eval()' or 'eval(a, b) {'
+            (r'(?<!function)(?:\s|^)\beval\s*\((?![^()\'"`/]*\)[ \t]*\{)', self.replace_prefix_from(eval_str, 'eval'), 0),
             # rewriting 'x = eval' - no invocation
             (r'(?<=[=,])\s*\beval\b\s*(?![(:.$])', self.replace_str('self.eval', 'eval'), 0),
             (r'(?<=\.)postMessage\b\(', self.add_prefix('__WB_pmw(self).'), 0),
@@ -351,7 +352,7 @@ class JSWombatModuleRules(JSWombatProxyRules):
         self.local_objs = list(self.MODULE_GLOBALS)
 
         rules = [
-            (r'(?<!function)(?:\s|^)\beval\s*\(',
+            (r'(?<!function)(?:\s|^)\beval\s*\((?![^()\'"`/]*\)[ \t]*\{)',
              self.replace_prefix_from(self.EVAL_STR, 'eval'), 0),
             (r'(?<=[=,])\s*\beval\b\s*(?![(:.$])',
              self.replace_str('self.eval', 'eval'), 0),
