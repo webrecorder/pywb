@@ -6,14 +6,14 @@ pytest.importorskip('playwright')
 
 from playwright.sync_api import expect
 
-from .conftest import expect_out, replay_frame, SITE, TS_JAN
+from .conftest import expect_out, replay_frame, replay_frame_url, SITE, TS_JAN
 
 
 pytestmark = pytest.mark.browser
 
 
 def test_calendar_opens_capture(page, server_side):
-    page.goto(server_side.coll_url('*/' + SITE + '/'))
+    page.goto(server_side.coll_url('*/' + SITE + '/#frag'))
 
     expect(page.get_by_text('All-time (2 captures)')).to_be_visible()
 
@@ -21,8 +21,9 @@ def test_calendar_opens_capture(page, server_side):
     january.locator('.day:has(.size)').click()
     page.locator('.timeline-linear .link').first.click()
 
-    expect(page).to_have_url(server_side.coll_url(TS_JAN + '/' + SITE + '/'))
+    expect(page).to_have_url(server_side.coll_url(TS_JAN + '/' + SITE + '/#frag'))
     expect_out(page, 'PASS home jan')
+    assert replay_frame_url(page) == server_side.coll_url(TS_JAN + 'mp_/' + SITE + '/#frag')
 
 
 def test_search_goes_to_calendar(page, server_side):
@@ -50,3 +51,19 @@ def test_banner_follows_replay_frame(page, replay_server):
     expect_out(page, 'PASS second')
     expect(banner).to_contain_text('Current Capture: Second Page')
     expect(page).to_have_url(re.compile(re.escape('/' + SITE + '/second.html') + '$'))
+
+
+def test_collection_search_opens_capture(page, server_side):
+    page.goto(server_side.coll_url())
+
+    search = page.get_by_role('searchbox', name='URL')
+    search.fill(SITE + '/#frag')
+    search.press('Enter')
+
+    january = page.locator('.calendar-month', has=page.get_by_role('heading', name='January (1)'))
+    january.locator('.day:has(.size)').click()
+    page.locator('.timeline-linear .link').first.click()
+
+    expect(page).to_have_url(server_side.coll_url(TS_JAN + '/' + SITE + '/#frag'))
+    expect_out(page, 'PASS home jan')
+    assert replay_frame_url(page) == server_side.coll_url(TS_JAN + 'mp_/' + SITE + '/#frag')

@@ -151,6 +151,11 @@ def replay_frame(page):
     return page.frame_locator('#replay_iframe')
 
 
+def replay_frame_url(page):
+    """The url of the document in the replay iframe."""
+    return replay_frame(page).locator(':root').evaluate('() => location.href')
+
+
 def expect_out(page, text):
     """Waits for the replayed page in the replay frame to write ``text`` into its #out."""
     from playwright.sync_api import expect

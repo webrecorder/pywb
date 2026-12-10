@@ -10,6 +10,7 @@ class WabacReplay
     this.swScope = swScopePrefix;
     this.injectScripts = injectScripts;
     this.adblockUrl = undefined;
+    this.lastInnerHash = window.location.hash;
 
     this.queryParams = {"replayPrefix": ""};
     if (this.isRoot) {
@@ -75,7 +76,21 @@ class WabacReplay
       }
       if (data.wb_type === "load" || data.wb_type === "replace-url") {
         history.replaceState({}, data.title, this.prefix + data.ts + '/' + data.url);
+      } else if (data.wb_type === "hashchange") {
+        this.lastInnerHash = data.hash;
+        if (window.location.hash !== data.hash) {
+          window.location.hash = data.hash;
+        }
       }
+    });
+
+    window.addEventListener("hashchange", () => {
+      if (window.location.hash === this.lastInnerHash) {
+        return;
+      }
+      const iframe = document.querySelector('#replay_iframe');
+      const message = {wb_type: "outer_hashchange", hash: window.location.hash};
+      iframe.contentWindow.postMessage(message, "*", undefined, true);
     });
 
     if (inited) {

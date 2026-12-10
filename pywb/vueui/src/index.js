@@ -68,6 +68,9 @@ class CDXLoader {
       throw new Error("No query URL specified");
     }
 
+    const hashIndex = url.indexOf("#");
+    this.urlHash = hashIndex >= 0 ? url.substring(hashIndex) : "";
+
     config.logoImg = this.staticPrefix + "/" + (!!this.logoUrl ? this.logoUrl : "pywb-logo-sm.png");
 
     this.app = this.initApp(config);
@@ -172,7 +175,8 @@ class CDXLoader {
 
   loadSnapshot(snapshot, reloadIFrame=true) {
     if (!this.isReplay) {
-      window.location.href = this.prefix + snapshot.id + "/" + snapshot.url;
+      const hash = snapshot.url.includes("#") ? "" : (this.urlHash || window.location.hash);
+      window.location.href = this.prefix + snapshot.id + "/" + snapshot.url + hash;
     } else if (window.cframe) {
       const ts = snapshot.id + "";
       if (ts !== this.timestamp) {
