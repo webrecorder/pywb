@@ -82,8 +82,10 @@ class CDXQuery(object):
 
     @property
     def scan_limit(self):
-        # captures read from the index at most, before any filter, set by the
-        # FuzzyMatcher on fuzzy match queries (see fuzzy_scan_limit)
+        """Maximum number of captures to read from the index, before any filter.
+
+        Set by the FuzzyMatcher on fuzzy match queries (see fuzzy_scan_limit).
+        """
         scan_limit = self.params.get('_scan_limit')
         return int(scan_limit) if scan_limit else None
 
