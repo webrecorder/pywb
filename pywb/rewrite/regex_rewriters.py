@@ -258,6 +258,18 @@ class JSLocationOnlyRewriter(RegexRewriter):
 class JSLinkAndLocationRewriter(RegexRewriter):
     rules_factory = JSLinkAndLocationRewriterRules()
 
+    # do not rewrite XML/SVG/MathML namespace URLs - rewriting breaks
+    # namespace comparisons in JS (e.g. React createElementNS logic)
+    def filter(self, m):
+        s = m.group(0)
+        if 'www.w3.org' in s:
+            tail = m.string[m.end():m.end() + 40]
+            ctx = (s + tail).replace('\\/', '/')
+            if any(ns in ctx for ns in ('/2000/svg', '/1999/xhtml', '/1998/Math/MathML',
+                                         '/1999/xlink', '/XML/1998/namespace', '/2000/xmlns')):
+                return False
+        return True
+
 
 JSRewriter = JSLinkAndLocationRewriter
 
@@ -381,6 +393,18 @@ class JSWombatModuleRewriter(RegexRewriter):
             self.url_rewriter.pywb_static_prefix)
         self.last_buff = self.rules_factory.last_buff
         self.local_objs = self.rules_factory.local_objs
+
+    # do not rewrite XML/SVG/MathML namespace URLs - rewriting breaks
+    # namespace comparisons in JS (e.g. React createElementNS logic)
+    def filter(self, m):
+        s = m.group(0)
+        if 'www.w3.org' in s:
+            tail = m.string[m.end():m.end() + 40]
+            ctx = (s + tail).replace('\\/', '/')
+            if any(ns in ctx for ns in ('/2000/svg', '/1999/xhtml', '/1998/Math/MathML',
+                                         '/1999/xlink', '/XML/1998/namespace', '/2000/xmlns')):
+                return False
+        return True
 
     def rewrite_complete(self, string, **kwargs):
         if not kwargs.get('inline_attr'):
