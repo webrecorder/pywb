@@ -511,10 +511,18 @@ var VueUI = (function(exports) {
 	var isPlainObject = (val) => toTypeString(val) === "[object Object]";
 	var isIntegerKey = (key) => isString(key) && key !== "NaN" && key[0] !== "-" && "" + parseInt(key, 10) === key;
 	var isReservedProp = makeMap(",key,ref,ref_for,ref_key,onVnodeBeforeMount,onVnodeMounted,onVnodeBeforeUpdate,onVnodeUpdated,onVnodeBeforeUnmount,onVnodeUnmounted");
+	var STRING_CACHE_MAX_SIZE = 1e4;
 	var cacheStringFunction = (fn) => {
-		const cache = Object.create(null);
+		let cache = Object.create(null);
+		let size = 0;
 		return ((str) => {
-			return cache[str] || (cache[str] = fn(str));
+			const hit = cache[str];
+			if (hit !== void 0) return hit;
+			if (++size > STRING_CACHE_MAX_SIZE) {
+				cache = Object.create(null);
+				size = 1;
+			}
+			return cache[str] = fn(str);
 		});
 	};
 	var camelizeRE = /-\w/g;
@@ -585,8 +593,9 @@ var VueUI = (function(exports) {
 		}
 		return res.trim();
 	}
-	var specialBooleanAttrs = `itemscope,allowfullscreen,formnovalidate,ismap,nomodule,novalidate,playsinline,readonly`;
+	var specialBooleanAttrs = `itemscope,allowfullscreen,disablepictureinpicture,disableremoteplayback,formnovalidate,ismap,nomodule,novalidate,playsinline,readonly`;
 	var isSpecialBooleanAttr = makeMap(specialBooleanAttrs);
+	var isBooleanAttr = makeMap(specialBooleanAttrs + `,async,autofocus,autoplay,controls,default,defer,disabled,inert,loop,open,required,reversed,scoped,seamless,checked,muted,multiple,selected`);
 	function includeBooleanAttr(value) {
 		return !!value || value === "";
 	}
@@ -620,11 +629,11 @@ var VueUI = (function(exports) {
 		if (aValidType || bValidType) return aValidType && bValidType ? looseCompareCollections(a, b, seen) : false;
 		if (Object.keys(a).length !== Object.keys(b).length) return false;
 		for (const key in a) {
-			const aHasKey = a.hasOwnProperty(key);
-			const bHasKey = b.hasOwnProperty(key);
+			const aHasKey = hasOwn(a, key);
+			const bHasKey = hasOwn(b, key);
 			if (aHasKey && !bHasKey || !aHasKey && bHasKey || !looseEqual(a[key], b[key], seen)) return false;
 		}
-		return String(a) === String(b);
+		return toComparableString(a) === toComparableString(b);
 	}
 	function looseCompareNested(a, b, seen, compare) {
 		if (!seen) seen = [new Map(), new Map()];
@@ -655,6 +664,9 @@ var VueUI = (function(exports) {
 			return looseCompareNested(a, b, seen, looseCompareObjects);
 		}
 		return String(a) === String(b);
+	}
+	function toComparableString(value) {
+		return Object.getPrototypeOf(value) === null && value[Symbol.toPrimitive] == null && typeof value.toString !== "function" && typeof value.valueOf !== "function" ? toTypeString(value) : String(value);
 	}
 	var isRef$1 = (val) => {
 		return !!(val && val["__v_isRef"] === true);
@@ -1775,7 +1787,7 @@ var VueUI = (function(exports) {
 		} else getter = NOOP;
 		if (cb && deep) {
 			const baseGetter = getter;
-			const depth = deep === true ? Infinity : deep;
+			const depth = deep === true ? 1e400 : deep;
 			getter = () => traverse(baseGetter(), depth);
 		}
 		const scope = getCurrentScope();
@@ -1840,7 +1852,7 @@ var VueUI = (function(exports) {
 		watchHandle.stop = watchHandle;
 		return watchHandle;
 	}
-	function traverse(value, depth = Infinity, seen) {
+	function traverse(value, depth = 1e400, seen) {
 		if (depth <= 0 || !isObject(value) || value["__v_skip"]) return value;
 		seen = seen || new Map();
 		if ((seen.get(value) || 0) >= depth) return value;
@@ -1869,7 +1881,7 @@ var VueUI = (function(exports) {
 		if (isFunction(fn)) {
 			const res = callWithErrorHandling(fn, instance, type, args);
 			if (res && isPromise(res)) res.catch((err) => {
-				handleError(err, instance, type);
+				handleError(err, instance, type, void 0, true);
 			});
 			return res;
 		}
@@ -1879,7 +1891,7 @@ var VueUI = (function(exports) {
 			return values;
 		}
 	}
-	function handleError(err, instance, type, throwInDev = true) {
+	function handleError(err, instance, type, throwInDev = true, isAsyncError = false) {
 		const contextVNode = instance ? instance.vnode : null;
 		const { errorHandler, throwUnhandledErrorInProduction } = instance && instance.appContext.config || EMPTY_OBJ;
 		if (instance) {
@@ -1888,7 +1900,7 @@ var VueUI = (function(exports) {
 			const errorInfo = `https://vuejs.org/error-reference/#runtime-${type}`;
 			while (cur) {
 				const errorCapturedHooks = cur.ec;
-				if (errorCapturedHooks) {
+				if (errorCapturedHooks && !cur.isUnmounted && (!isAsyncError || cur.scope.active)) {
 					for (let i = 0; i < errorCapturedHooks.length; i++) if (errorCapturedHooks[i](err, exposedInstance, errorInfo) === false) return;
 				}
 				cur = cur.parent;
@@ -2014,7 +2026,7 @@ var VueUI = (function(exports) {
 			isFlushing = false;
 		}
 	}
-	var getId = (job) => job.id == null ? job.flags & 2 ? -1 : Infinity : job.id;
+	var getId = (job) => job.id == null ? job.flags & 2 ? -1 : 1e400 : job.id;
 	function flushJobs(seen) {
 		try {
 			for (flushIndex = 0; flushIndex < queue.length; flushIndex++) {
@@ -2092,18 +2104,35 @@ var VueUI = (function(exports) {
 		return vnode;
 	}
 	function invokeDirectiveHook(vnode, prevVNode, instance, name) {
-		const bindings = vnode.dirs;
+		let hookVNode = vnode;
+		if (name === "beforeMount") vnode._mount = vnode;
+		else if (name === "beforeUpdate") {
+			const mount = prevVNode && prevVNode._mount;
+			if (mount) {
+				mount._latest = vnode;
+				vnode._mount = mount;
+			}
+		} else if (name === "mounted") {
+			const latest = vnode._latest;
+			vnode._mount = vnode._latest = void 0;
+			if (latest) {
+				hookVNode = latest;
+				latest._mount = void 0;
+			}
+		}
+		const bindings = hookVNode.dirs;
 		const oldBindings = prevVNode && prevVNode.dirs;
 		for (let i = 0; i < bindings.length; i++) {
-			const binding = bindings[i];
+			let binding = bindings[i];
 			if (oldBindings) binding.oldValue = oldBindings[i].value;
+			else if (name === "mounted" && binding.oldValue !== void 0) binding = extend({}, binding, { oldValue: void 0 });
 			let hook = binding.dir[name];
 			if (hook) {
 				pauseTracking();
 				callWithAsyncErrorHandling(hook, instance, 8, [
 					vnode.el,
 					binding,
-					vnode,
+					hookVNode,
 					prevVNode
 				]);
 				resetTracking();
@@ -2238,8 +2267,14 @@ var VueUI = (function(exports) {
 			const subTree = vnode.component.subTree;
 			setTransitionHooks(isTeleport(subTree.type) ? getInnerChild$1(subTree) || subTree : subTree, hooks);
 		} else if (vnode.shapeFlag & 128) {
-			vnode.ssContent.transition = hooks.clone(vnode.ssContent);
-			vnode.ssFallback.transition = hooks.clone(vnode.ssFallback);
+			const suspense = vnode.suspense;
+			if (suspense) {
+				const branch = suspense.isHydrating ? suspense.pendingBranch : suspense.activeBranch;
+				if (branch) setTransitionHooks(branch, hooks.clone(branch));
+			} else {
+				vnode.ssContent.transition = hooks.clone(vnode.ssContent);
+				vnode.ssFallback.transition = hooks.clone(vnode.ssFallback);
+			}
 		} else {
 			vnode.transition = hooks;
 			if (vnode.type === Fragment && isArray(vnode.children)) {
@@ -2382,9 +2417,8 @@ var VueUI = (function(exports) {
 	}
 	function injectToKeepAliveRoot(hook, type, target, keepAliveRoot) {
 		const injected = injectHook(type, hook, keepAliveRoot, true);
-		onUnmounted(() => {
-			remove(keepAliveRoot[type], injected);
-		}, target);
+		const removal = injectHook("um", () => remove(keepAliveRoot[type], injected), target);
+		removal.flags = 16;
 	}
 	function injectHook(type, hook, target = currentInstance, prepend = false) {
 		if (target) {
@@ -3426,6 +3460,7 @@ var VueUI = (function(exports) {
 			if (dirs) invokeDirectiveHook(vnode, null, parentComponent, "beforeMount");
 			const needCallTransitionHooks = needTransition(parentSuspense, transition);
 			if (needCallTransitionHooks) transition.beforeEnter(el);
+			else if (transition && !transition.persisted) el[deferredEnterKey] = true;
 			hostInsert(el, container, anchor);
 			if ((vnodeHook = props && props.onVnodeMounted) || needCallTransitionHooks || dirs) queuePostRenderEffect(() => {
 				try {
@@ -3607,16 +3642,20 @@ var VueUI = (function(exports) {
 				} else {
 					let { next, bu, u, parent, vnode } = instance;
 					{
-						const nonHydratedAsyncRoot = locateNonHydratedAsyncRoot(instance);
-						if (nonHydratedAsyncRoot) {
+						const unresolvedAsyncRoot = locateUnresolvedAsyncRoot(instance);
+						if (unresolvedAsyncRoot) {
 							if (next) {
 								next.el = vnode.el;
 								updateComponentPreRender(instance, next, optimized);
 							}
-							nonHydratedAsyncRoot.asyncDep.then(() => {
-								queuePostRenderEffect(() => {
-									if (!instance.isUnmounted) update();
-								}, parentSuspense);
+							unresolvedAsyncRoot.asyncDep.then(() => {
+								const retry = () => {
+									if (instance.job.flags & 8) return;
+									if (parentSuspense && parentSuspense.pendingBranch) queuePostRenderEffect(retry, parentSuspense);
+									else update();
+								};
+								retry.flags = 48;
+								queuePostRenderEffect(retry, parentSuspense);
 							});
 							return;
 						}
@@ -3634,7 +3673,7 @@ var VueUI = (function(exports) {
 					const nextTree = renderComponentRoot(instance);
 					const prevTree = instance.subTree;
 					instance.subTree = nextTree;
-					patch(prevTree, nextTree, hostParentNode(prevTree.el), getNextHostNode(prevTree), instance, parentSuspense, namespace);
+					patch(prevTree, nextTree, hostParentNode(prevTree.el || resolveAsyncComponentPlaceholder(prevTree)), getNextHostNode(prevTree), instance, parentSuspense, namespace);
 					next.el = nextTree.el;
 					if (originNext === null) updateHOCHostEl(instance, nextTree.el);
 					if (u) queuePostRenderEffect(u, parentSuspense);
@@ -3847,10 +3886,7 @@ var VueUI = (function(exports) {
 				resetTracking();
 			}
 			if (cacheIndex != null && (!vnode.ctx || vnode.ctx === parentComponent)) parentComponent.renderCache[cacheIndex] = void 0;
-			if (shapeFlag & 256) {
-				parentComponent.ctx.deactivate(vnode);
-				return;
-			}
+			if (shapeFlag & 256 && parentComponent.ctx.deactivate(vnode)) return;
 			const shouldInvokeDirs = shapeFlag & 1 && dirs;
 			const shouldInvokeVnodeHook = !isAsyncWrapper(vnode);
 			let vnodeHook;
@@ -3919,14 +3955,16 @@ var VueUI = (function(exports) {
 			if (job) {
 				job.flags |= 8;
 				unmount(subTree, instance, parentSuspense, doRemove);
-			} else if (instance.vnode.el && subTree) {
+			} else if (subTree) {
 				subTree.transition = instance.vnode.transition;
 				unmount(subTree, instance, parentSuspense, doRemove);
 			}
 			if (um) queuePostRenderEffect(um, parentSuspense);
-			queuePostRenderEffect(() => {
+			const markUnmounted = () => {
 				instance.isUnmounted = true;
-			}, parentSuspense);
+			};
+			markUnmounted.flags = 16;
+			queuePostRenderEffect(markUnmounted, parentSuspense);
 		};
 		const unmountChildren = (children, parentComponent, parentSuspense, doRemove = false, optimized = false, start = 0) => {
 			for (let i = start; i < children.length; i++) unmount(children[i], parentComponent, parentSuspense, doRemove, optimized);
@@ -4037,11 +4075,11 @@ var VueUI = (function(exports) {
 		}
 		return result;
 	}
-	function locateNonHydratedAsyncRoot(instance) {
+	function locateUnresolvedAsyncRoot(instance) {
 		const subComponent = instance.subTree.component;
 		if (subComponent) {
 			if (subComponent.asyncDep && !subComponent.asyncResolved) return subComponent;
-			else return locateNonHydratedAsyncRoot(subComponent);
+			else return locateUnresolvedAsyncRoot(subComponent);
 		}
 	}
 	function invalidateMount(hooks) {
@@ -4051,9 +4089,12 @@ var VueUI = (function(exports) {
 		if (anchorVnode.placeholder) return anchorVnode.placeholder;
 		const instance = anchorVnode.component;
 		if (instance) return resolveAsyncComponentPlaceholder(instance.subTree);
+		const suspense = anchorVnode.suspense;
+		if (suspense && suspense.activeBranch) return resolveAsyncComponentPlaceholder(suspense.activeBranch);
 		return null;
 	}
 	var isSuspense = (type) => type.__isSuspense;
+	var deferredEnterKey = Symbol("_deferredEnter");
 	function queueEffectWithSuspense(fn, suspense) {
 		if (suspense && suspense.pendingBranch) {
 			if (isArray(fn)) suspense.effects.push(...fn);
@@ -4171,7 +4212,8 @@ var VueUI = (function(exports) {
 	}
 	function guardReactiveProps(props) {
 		if (!props) return null;
-		return isProxy(props) || isInternalObject(props) ? extend({}, props) : props;
+		if (isProxy(props)) return extend({}, props);
+		return isInternalObject(props) ? extend({}, props[rawAttrsKey] || props) : props;
 	}
 	function cloneVNode(vnode, extraProps, mergeRef = false, cloneTransition = false) {
 		const { props, ref, patchFlag, children, transition } = vnode;
@@ -4438,7 +4480,8 @@ var VueUI = (function(exports) {
 						setInSSRSetupState(false);
 					}
 				}).catch((e) => {
-					handleError(e, instance, 0);
+					handleError(e, instance, 0, void 0, true);
+					instance.ssrRender = (_, push) => push("<!---->");
 				});
 				else instance.asyncDep = setupResult;
 			} else handleSetupResult(instance, setupResult, isSSR);
@@ -4482,9 +4525,10 @@ var VueUI = (function(exports) {
 			}
 		}
 	}
+	var rawAttrsKey = Symbol();
 	var attrsProxyHandlers = { get(target, key) {
 		track(target, "get", "");
-		return target[key];
+		return key === rawAttrsKey ? target : target[key];
 	} };
 	function createSetupContext(instance) {
 		const expose = (exposed) => {
@@ -4518,7 +4562,7 @@ var VueUI = (function(exports) {
 	var computed = (getterOrOptions, debugOptions) => {
 		return computed$1(getterOrOptions, debugOptions, isInSSRComponentSetup);
 	};
-	var version = "3.5.44";
+	var version = "3.5.46";
 	// node_modules/@vue/runtime-dom/dist/runtime-dom.esm-bundler.js
 	var policy = void 0;
 	var tt = typeof window !== "undefined" && window.trustedTypes;
@@ -5622,15 +5666,20 @@ var VueUI = (function(exports) {
 			url: original
 		};
 	}
-	function readServerTiming(entry) {
+	function parseServerTiming(header) {
 		const result = {
 			timestamp: null,
 			status: null,
 			mime: null
 		};
-		for (const metric of entry.serverTiming || []) if (metric.name === "replay-ts" && /^\d{14}$/.test(metric.description)) result.timestamp = metric.description;
-		else if (metric.name === "replay-status") result.status = metric.description;
-		else if (metric.name === "replay-mime") result.mime = metric.description;
+		const rx = /([\w-]+)\s*;\s*desc="([^"]*)"/g;
+		let m;
+		while ((m = rx.exec(header || "")) !== null) {
+			const [, name, desc] = m;
+			if (name === "replay-ts" && /^\d{14}$/.test(desc)) result.timestamp = desc;
+			else if (name === "replay-status") result.status = desc;
+			else if (name === "replay-mime") result.mime = desc;
+		}
 		return result;
 	}
 	function formatTimestamp(ts) {
@@ -5655,24 +5704,19 @@ var VueUI = (function(exports) {
 			for (const entry of entries) {
 				const replay = parseReplayUrl(entry.name, prefix);
 				if (!replay) continue;
-				const timing = readServerTiming(entry);
-				if (entry.entryType === "navigation" && !timing.timestamp && /^\d{14}$/.test(wbinfo.timestamp)) timing.timestamp = wbinfo.timestamp;
+				const ownTimestamp = entry.entryType === "navigation" && /^\d{14}$/.test(wbinfo.timestamp) ? wbinfo.timestamp : null;
 				const existing = seen.get(entry.name);
 				if (existing) {
-					if (!existing.timestamp && timing.timestamp) Object.assign(existing, {
-						timestamp: timing.timestamp,
-						status: timing.status,
-						mime: timing.mime
-					});
+					if (!existing.timestamp && ownTimestamp) existing.timestamp = ownTimestamp;
 					continue;
 				}
 				const resource = {
 					url: replay.url,
 					replayUrl: entry.name,
-					timestamp: timing.timestamp,
-					status: timing.status,
-					mime: timing.mime,
-					notArchived: !timing.timestamp && entry.responseStatus >= 400,
+					timestamp: ownTimestamp,
+					status: null,
+					mime: null,
+					notArchived: false,
 					isPage: depth === 0 && entry.entryType === "navigation"
 				};
 				seen.set(entry.name, resource);
@@ -5686,6 +5730,27 @@ var VueUI = (function(exports) {
 			page,
 			resources
 		};
+	}
+	async function fillTimings(resources, fetchFn = (...args) => window.fetch(...args), concurrency = 6) {
+		let next = 0;
+		const worker = async () => {
+			while (next < resources.length) {
+				const res = resources[next++];
+				try {
+					const resp = await fetchFn(res.replayUrl, {
+						method: "HEAD",
+						credentials: "same-origin"
+					});
+					const timing = parseServerTiming(resp.headers.get("Server-Timing"));
+					res.timestamp = timing.timestamp || res.timestamp;
+					res.status = timing.status;
+					res.mime = timing.mime;
+					res.notArchived = !timing.timestamp && resp.status >= 400;
+				} catch {}
+			}
+		};
+		const count = Math.min(concurrency, resources.length);
+		await Promise.all(Array.from({ length: count }, worker));
 	}
 	function computeTimeDiffs({ page, resources }) {
 		const pageTs = page ? page.timestamp : null;
@@ -5717,6 +5782,8 @@ var VueUI = (function(exports) {
 		data: function() {
 			return {
 				available: true,
+				loading: false,
+				refreshToken: 0,
 				page: null,
 				resources: [],
 				maxBackward: null,
@@ -5727,14 +5794,20 @@ var VueUI = (function(exports) {
 			this.refresh();
 		},
 		methods: {
-			refresh() {
+			async refresh() {
 				const iframe = window.frames.replay_iframe;
 				const win = iframe ? iframe.contentWindow : null;
 				if (!win) {
 					this.available = false;
 					return;
 				}
-				const result = computeTimeDiffs(collectResources(win));
+				const token = ++this.refreshToken;
+				const collected = collectResources(win);
+				this.loading = true;
+				await fillTimings((collected.page ? [collected.page] : []).concat(collected.resources));
+				if (token !== this.refreshToken) return;
+				this.loading = false;
+				const result = computeTimeDiffs(collected);
 				this.available = !!result.page || result.resources.length > 0;
 				this.page = result.page;
 				this.resources = result.resources;
@@ -5777,17 +5850,21 @@ var VueUI = (function(exports) {
 	};
 	var _hoisted_12$1 = {
 		key: 1,
+		class: "timediff-empty"
+	};
+	var _hoisted_13$1 = {
+		key: 2,
 		class: "table table-sm table-hover timediff-table"
 	};
-	var _hoisted_13$1 = { scope: "col" };
 	var _hoisted_14$1 = { scope: "col" };
 	var _hoisted_15$1 = { scope: "col" };
 	var _hoisted_16$1 = { scope: "col" };
 	var _hoisted_17$1 = { scope: "col" };
-	var _hoisted_18$1 = { class: "timediff-ts" };
-	var _hoisted_19$1 = { class: "timediff-mime" };
-	var _hoisted_20$1 = { class: "timediff-url" };
-	var _hoisted_21$1 = ["href", "title"];
+	var _hoisted_18$1 = { scope: "col" };
+	var _hoisted_19$1 = { class: "timediff-ts" };
+	var _hoisted_20$1 = { class: "timediff-mime" };
+	var _hoisted_21$1 = { class: "timediff-url" };
+	var _hoisted_22$1 = ["href", "title"];
 	function _sfc_render$1(_ctx, _cache, $props, $setup, $data, $options) {
 		return openBlock(), createElementBlock("div", _hoisted_1$1, [
 			createBaseVNode("div", _hoisted_2$1, [
@@ -5806,37 +5883,37 @@ var VueUI = (function(exports) {
 				}, [..._cache[1] || (_cache[1] = [createBaseVNode("i", { class: "fas fa-sync-alt" }, null, -1)])], 8, _hoisted_10$1)
 			]),
 			_cache[15] || (_cache[15] = createTextVNode()),
-			!_ctx.available ? (openBlock(), createElementBlock("p", _hoisted_11$1, toDisplayString(_ctx.$_("Resource timestamps are not available for this page.")), 1)) : createCommentVNode("", true),
+			_ctx.loading ? (openBlock(), createElementBlock("p", _hoisted_11$1, toDisplayString(_ctx.$_("Loading...")), 1)) : !_ctx.available ? (openBlock(), createElementBlock("p", _hoisted_12$1, toDisplayString(_ctx.$_("Resource timestamps are not available for this page.")), 1)) : createCommentVNode("", true),
 			_cache[16] || (_cache[16] = createTextVNode()),
-			_ctx.available && _ctx.resources.length ? (openBlock(), createElementBlock("table", _hoisted_12$1, [
+			!_ctx.loading && _ctx.available && _ctx.resources.length ? (openBlock(), createElementBlock("table", _hoisted_13$1, [
 				createBaseVNode("thead", null, [createBaseVNode("tr", null, [
-					createBaseVNode("th", _hoisted_13$1, toDisplayString(_ctx.$_("Time difference")), 1),
+					createBaseVNode("th", _hoisted_14$1, toDisplayString(_ctx.$_("Time difference")), 1),
 					_cache[6] || (_cache[6] = createTextVNode()),
-					createBaseVNode("th", _hoisted_14$1, toDisplayString(_ctx.$_("Captured")), 1),
+					createBaseVNode("th", _hoisted_15$1, toDisplayString(_ctx.$_("Captured")), 1),
 					_cache[7] || (_cache[7] = createTextVNode()),
-					createBaseVNode("th", _hoisted_15$1, toDisplayString(_ctx.$_("Content-Type")), 1),
+					createBaseVNode("th", _hoisted_16$1, toDisplayString(_ctx.$_("Content-Type")), 1),
 					_cache[8] || (_cache[8] = createTextVNode()),
-					createBaseVNode("th", _hoisted_16$1, toDisplayString(_ctx.$_("Status")), 1),
+					createBaseVNode("th", _hoisted_17$1, toDisplayString(_ctx.$_("Status")), 1),
 					_cache[9] || (_cache[9] = createTextVNode()),
-					createBaseVNode("th", _hoisted_17$1, toDisplayString(_ctx.$_("Resource URL")), 1)
+					createBaseVNode("th", _hoisted_18$1, toDisplayString(_ctx.$_("Resource URL")), 1)
 				])]),
 				_cache[14] || (_cache[14] = createTextVNode()),
 				createBaseVNode("tbody", null, [(openBlock(true), createElementBlock(Fragment, null, renderList(_ctx.resources, (res) => {
 					return openBlock(), createElementBlock("tr", { key: res.replayUrl }, [
 						createBaseVNode("td", { class: normalizeClass(["timediff-diff", $options.diffClass(res.diff)]) }, toDisplayString(res.diff !== null ? $options.formatDiff(res.diff) : res.notArchived ? _ctx.$_("not archived") : _ctx.$_("unknown")), 3),
 						_cache[10] || (_cache[10] = createTextVNode()),
-						createBaseVNode("td", _hoisted_18$1, toDisplayString(res.timestamp ? $options.formatTimestamp(res.timestamp) : _ctx.$_("unknown")), 1),
+						createBaseVNode("td", _hoisted_19$1, toDisplayString(res.timestamp ? $options.formatTimestamp(res.timestamp) : _ctx.$_("unknown")), 1),
 						_cache[11] || (_cache[11] = createTextVNode()),
-						createBaseVNode("td", _hoisted_19$1, toDisplayString(res.mime || ""), 1),
+						createBaseVNode("td", _hoisted_20$1, toDisplayString(res.mime || ""), 1),
 						_cache[12] || (_cache[12] = createTextVNode()),
 						createBaseVNode("td", null, toDisplayString(res.status || ""), 1),
 						_cache[13] || (_cache[13] = createTextVNode()),
-						createBaseVNode("td", _hoisted_20$1, [createBaseVNode("a", {
+						createBaseVNode("td", _hoisted_21$1, [createBaseVNode("a", {
 							href: res.replayUrl,
 							target: "_blank",
 							rel: "noopener",
 							title: res.url
-						}, toDisplayString(res.url), 9, _hoisted_21$1)])
+						}, toDisplayString(res.url), 9, _hoisted_22$1)])
 					]);
 				}), 128))])
 			])) : createCommentVNode("", true)

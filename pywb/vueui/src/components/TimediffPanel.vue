@@ -22,11 +22,13 @@
       </button>
     </div>
 
-    <p class="timediff-empty" v-if="!available">
+    <p class="timediff-empty" v-if="loading">{{ $_('Loading...') }}</p>
+
+    <p class="timediff-empty" v-else-if="!available">
       {{ $_('Resource timestamps are not available for this page.') }}
     </p>
 
-    <table class="table table-sm table-hover timediff-table" v-if="available && resources.length">
+    <table class="table table-sm table-hover timediff-table" v-if="!loading && available && resources.length">
       <thead>
         <tr>
           <th scope="col">{{ $_('Time difference') }}</th>
@@ -54,13 +56,15 @@
 </template>
 
 <script>
-import { collectResources, computeTimeDiffs, formatTimeDiff, formatTimestamp } from "../timediff.js";
+import { collectResources, computeTimeDiffs, fillTimings, formatTimeDiff, formatTimestamp } from "../timediff.js";
 
 export default {
   name: "TimediffPanel",
   data: function() {
     return {
       available: true,
+      loading: false,
+      refreshToken: 0,
       page: null,
       resources: [],
       maxBackward: null,
@@ -71,14 +75,24 @@ export default {
     this.refresh();
   },
   methods: {
-    refresh() {
+    async refresh() {
       const iframe = window.frames.replay_iframe;
       const win = iframe ? iframe.contentWindow : null;
       if (!win) {
         this.available = false;
         return;
       }
-      const result = computeTimeDiffs(collectResources(win));
+      const token = ++this.refreshToken;
+      const collected = collectResources(win);
+
+      this.loading = true;
+      await fillTimings((collected.page ? [collected.page] : []).concat(collected.resources));
+      if (token !== this.refreshToken) {
+        return; // superseded by a newer refresh
+      }
+      this.loading = false;
+
+      const result = computeTimeDiffs(collected);
       this.available = !!result.page || result.resources.length > 0;
       this.page = result.page;
       this.resources = result.resources;
