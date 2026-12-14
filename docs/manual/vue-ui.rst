@@ -108,9 +108,9 @@ The information comes only from the responses actually loaded by the browser, no
 
   Server-Timing: replay-ts;desc="20200615120000", replay-status;desc="200", replay-mime;desc="image/png"
 
-The banner reads these values with the browser's `Performance API <https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming/serverTiming>`_. Only pywb replay URLs from the replayed page and its frames are listed, so pywb's own files (the banner, ``wombat.js`` and other static files) never appear.
+The banner lists the resources loaded by the replayed page with the browser's Performance API, then sends a ``HEAD`` request for each one and reads this header from the response. This works the same over HTTP and HTTPS, unlike ``PerformanceResourceTiming.serverTiming``, which some browsers only expose in secure contexts. The extra requests are made when the list is opened or refreshed. Only pywb replay URLs from the replayed page and its frames are listed, so pywb's own files (the banner, ``wombat.js`` and other static files) never appear.
 
-A resource that pywb could not find in the archive is listed as *not archived*. If the browser did not report a timestamp for a resource, it is shown as *unknown* rather than estimated. The list reflects the resources loaded when it was opened; resources loaded later, for example when scrolling, can be added with the refresh button.
+A resource that pywb could not find in the archive is listed as *not archived*. If no timestamp could be read for a resource, it is shown as *unknown* rather than estimated. The list reflects the resources loaded when it was opened; resources loaded later, for example when scrolling, can be added with the refresh button.
 
 
 Banner Colors
