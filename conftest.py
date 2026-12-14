@@ -77,20 +77,27 @@ sys.addaudithook(_block_live_web)
 def pytest_addoption(parser):
     parser.addoption('--live', action='store_true', default=False,
                      help='run tests marked as live, which reach the live web')
+    parser.addoption('--run-browser', action='store_true', default=False,
+                     help='run tests marked as browser, the end-to-end tests in tests/browser')
 
 
 def pytest_configure(config):
     config.addinivalue_line('markers', 'live: test reaches the live web, skipped unless --live is given')
+    config.addinivalue_line('markers', 'browser: test drives a real browser, skipped unless --run-browser is given')
 
 
 def pytest_collection_modifyitems(config, items):
-    if config.getoption('--live'):
-        return
+    if not config.getoption('--live'):
+        skip_live = pytest.mark.skip(reason='reaches the live web, use --live to run')
+        for item in items:
+            if item.get_closest_marker('live'):
+                item.add_marker(skip_live)
 
-    skip_live = pytest.mark.skip(reason='reaches the live web, use --live to run')
-    for item in items:
-        if item.get_closest_marker('live'):
-            item.add_marker(skip_live)
+    if not config.getoption('--run-browser'):
+        skip_browser = pytest.mark.skip(reason='drives a real browser, use --run-browser to run')
+        for item in items:
+            if item.get_closest_marker('browser'):
+                item.add_marker(skip_browser)
 
 
 @pytest.fixture(scope='session', autouse=True)

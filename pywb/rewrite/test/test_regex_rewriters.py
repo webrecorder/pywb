@@ -265,6 +265,25 @@ r"""
 >>> _test_js_obj_proxy('x = obj.$eval(a)')
 'x = obj.$eval(a)'
 
+# method definition named eval
+>>> _test_js_obj_proxy('obj = {\n  eval(a, b = 0) {\n    return 1;\n  }\n}')
+'obj = {\n  eval(a, b = 0) {\n    return 1;\n  }\n}'
+
+>>> _test_js_obj_proxy('class A { eval() { } }')
+'class A { eval() { } }'
+
+# eval call followed by a block is still rewritten
+>>> _test_js_obj_proxy('while (x && eval(a)) { b(); }')
+'while (x && WB_wombat_runEval2((_______eval_arg, isGlobal) => { var ge = eval; return isGlobal ? ge(_______eval_arg) : eval(_______eval_arg); }).eval(this, (function() { return arguments })(),a)) { b(); }'
+
+# ') {' inside a string argument
+>>> _test_js_obj_proxy('eval(s + ") {")')
+'WB_wombat_runEval2((_______eval_arg, isGlobal) => { var ge = eval; return isGlobal ? ge(_______eval_arg) : eval(_______eval_arg); }).eval(this, (function() { return arguments })(),s + ") {")'
+
+# eval call then a block on the next line (automatic semicolon insertion)
+>>> _test_js_obj_proxy('eval(a)\n{ b(); }')
+'WB_wombat_runEval2((_______eval_arg, isGlobal) => { var ge = eval; return isGlobal ? ge(_______eval_arg) : eval(_______eval_arg); }).eval(this, (function() { return arguments })(),a)\n{ b(); }'
+
 
 #=================================================================
 # XML Rewriting

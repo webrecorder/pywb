@@ -6367,6 +6367,8 @@ var VueUI = (function(exports) {
 				params.set("output", "json");
 				queryURL = this.prefix + "cdx?" + params.toString();
 			} else throw new Error("No query URL specified");
+			const hashIndex = url.indexOf("#");
+			this.urlHash = hashIndex >= 0 ? url.substring(hashIndex) : "";
 			config.logoImg = this.staticPrefix + "/" + (!!this.logoUrl ? this.logoUrl : "pywb-logo-sm.png");
 			this.app = this.initApp(config);
 			this.loadCDX(queryURL).then((cdxList) => {
@@ -6439,8 +6441,10 @@ var VueUI = (function(exports) {
 			return results;
 		}
 		loadSnapshot(snapshot, reloadIFrame = true) {
-			if (!this.isReplay) window.location.href = this.prefix + snapshot.id + "/" + snapshot.url;
-			else if (window.cframe) {
+			if (!this.isReplay) {
+				const hash = snapshot.url.includes("#") ? "" : this.urlHash || window.location.hash;
+				window.location.href = this.prefix + snapshot.id + "/" + snapshot.url + hash;
+			} else if (window.cframe) {
 				const ts = snapshot.id + "";
 				if (ts !== this.timestamp) window.cframe.load_url(snapshot.url, ts, reloadIFrame);
 			}
