@@ -1,0 +1,4 @@
+# End-to-end browser tests in tests/browser, run with: pytest --run-browser tests/browser
+# Also needs a Playwright Chromium: playwright install chromium
+playwright
+pytest-playwright

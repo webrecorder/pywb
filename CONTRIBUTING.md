@@ -72,3 +72,23 @@ docker compose down
 To run tests, we recommend installing `pip install tox tox-current-env` and then running `tox --current-env` to test in your current Python environment.
 
 Tests must not reach the live web: any resolve or connect to a host other than localhost fails the test. Use a local server (e.g. the `HttpBinLiveTests` mixin or a `GeventServer`) or a mock instead. Tests that really need the network must be marked with `@pytest.mark.live`; they are skipped unless pytest is run with `--live`.
+
+#### Browser tests
+
+`tests/browser/` has end-to-end tests that drive Chromium with [Playwright](https://playwright.dev/python/) against a real pywb server, in both server-side and client-side (`client_side_replay: true`) replay modes, and through the Vue UI. They are marked `@pytest.mark.browser` and are skipped unless pytest is run with `--run-browser`.
+
+To run them locally, install the extra dependencies and a Playwright Chromium, and install pywb itself:
+
+```bash
+pip install -r requirements.txt -r test_requirements.txt -r browser_test_requirements.txt
+pip install -e .
+playwright install chromium
+```
+
+Then run:
+
+```bash
+pytest --run-browser tests/browser
+```
+
+Add `--headed` to watch the browser, or `--tracing retain-on-failure` to save a [Playwright trace](https://playwright.dev/python/docs/trace-viewer) of each failing test to `test-results/`. The tests replay a small uncompressed WARC, `tests/browser/browser-tests.warc`; each page writes a `PASS ...` marker into its `#out` element, which the tests wait for in the replay frame.

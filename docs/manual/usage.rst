@@ -70,7 +70,7 @@ pywb also comes with an official production-ready Dockerfile, and several automa
 
 The following Docker image tags are updated automatically with pywb updates on github:
 
-* ``webrecorder/pywb`` corresponds to the latest release of pywb and the ``master`` branch on github.
+* ``webrecorder/pywb`` corresponds to the latest release of pywb and the ``main`` branch on github.
 * ``webrecorder/pywb:develop`` -- corresponds to the ``develop`` branch of pywb on github and contains the latest development work.
 * ``webrecorder/pywb:<VERSION>`` -- Starting with pywb 2.2, each incremental release will correspond to a Docker image with tag ``<VERSION>``
 

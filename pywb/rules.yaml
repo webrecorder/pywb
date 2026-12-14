@@ -3,6 +3,13 @@ default_filters:
     # limit to fuzzy match prefix results
     fuzzy_search_limit: '100'
 
+    # maximum number of captures a fuzzy match prefix query reads, before filtering:
+    # when a filter matches none of the captures under a prefix with
+    # millions of them, the query stops here instead of reading them all.
+    # 30000 matches what a ZipNum query reads on its first page
+    # (default max_blocks of 10, with 3000-line blocks)
+    fuzzy_scan_limit: '30000'
+
     # exts that should *not* be treated as files (ignore all query args)
     not_exts:
         - asp

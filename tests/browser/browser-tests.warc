@@ -1,0 +1,63 @@
+WARC/1.0
+WARC-Date: 2024-01-01T00:00:00Z
+WARC-Type: response
+WARC-Record-ID: <urn:uuid:59f656fb-d227-4f1e-a1f1-98c62ffb6ba8>
+WARC-Target-URI: https://site.test/
+Content-Type: application/http; msgtype=response
+Content-Length: 378
+
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Length: 298
+
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Home Page</title></head>
+<body><h1>Home Page</h1>
+<div id="out">FAIL (script did not run)</div>
+<a id="second" href="/second.html">second page</a>
+<script>document.getElementById('out').textContent = 'PASS home jan';</script>
+</body></html>
+
+
+WARC/1.0
+WARC-Date: 2024-02-01T00:00:00Z
+WARC-Type: response
+WARC-Record-ID: <urn:uuid:0106218b-9f70-425c-862b-23a50c862756>
+WARC-Target-URI: https://site.test/
+Content-Type: application/http; msgtype=response
+Content-Length: 378
+
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Length: 298
+
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Home Page</title></head>
+<body><h1>Home Page</h1>
+<div id="out">FAIL (script did not run)</div>
+<a id="second" href="/second.html">second page</a>
+<script>document.getElementById('out').textContent = 'PASS home feb';</script>
+</body></html>
+
+
+WARC/1.0
+WARC-Date: 2024-01-01T00:00:00Z
+WARC-Type: response
+WARC-Record-ID: <urn:uuid:43b47888-db3f-4791-a4d3-44e7f0e358e5>
+WARC-Target-URI: https://site.test/second.html
+Content-Type: application/http; msgtype=response
+Content-Length: 360
+
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Length: 280
+
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Second Page</title></head>
+<body><h1>Second Page</h1>
+<div id="out">FAIL (script did not run)</div>
+<a id="home" href="/">home</a>
+<script>document.getElementById('out').textContent = 'PASS second';</script>
+</body></html>
+
+

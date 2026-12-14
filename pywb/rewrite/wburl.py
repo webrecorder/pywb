@@ -98,7 +98,9 @@ class WbUrl(BaseWbUrl):
 
     DEFAULT_SCHEME = 'http://'
 
-    FIRST_PATH = re.compile('(?<![:/])[/?](?![/])')
+    # splits a url into: scheme and host, the first path or query separator,
+    # and the rest.
+    SPLIT_HOST_RX = re.compile('((?:[^/?]*:/+|//)?[^/?]*)(?:([/?])(.*))?', re.DOTALL)
 
     SCHEME_RX = re.compile('[a-zA-Z0-9+-.]+(:/)')
 
@@ -137,11 +139,9 @@ class WbUrl(BaseWbUrl):
         Not using urlsplit to also decode partially encoded
         scheme urls
         """
-        parts = WbUrl.FIRST_PATH.split(url, 1)
+        scheme_dom, sep, rest = WbUrl.SPLIT_HOST_RX.fullmatch(url).groups()
 
-        sep = url[len(parts[0])] if len(parts) > 1 else None
-
-        scheme_dom = unquote_plus(parts[0])
+        scheme_dom = unquote_plus(scheme_dom)
 
         scheme_dom = scheme_dom.rsplit('/', 1)
         domain = scheme_dom[-1]
@@ -157,10 +157,9 @@ class WbUrl(BaseWbUrl):
         else:
             url = domain
 
-        if len(parts) > 1:
+        if sep:
             url += sep
 
-            rest = parts[1]
             try:
                 rest.encode('ascii')
             except UnicodeEncodeError:

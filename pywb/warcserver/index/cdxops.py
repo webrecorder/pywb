@@ -70,6 +70,10 @@ def cdx_to_json(cdx_iter, fields):
 
 #=================================================================
 def process_cdx(cdx_iter, query):
+    scan_limit = query.scan_limit
+    if scan_limit:
+        cdx_iter = cdx_scan_limit(cdx_iter, scan_limit, query)
+
     if query.resolve_revisits:
         cdx_iter = cdx_resolve_revisits(cdx_iter)
 
@@ -182,6 +186,22 @@ def cdx_limit(cdx_iter, limit):
 #    for cdx, _ in itertools.izip(cdx_iter, xrange(limit)):
 #        yield cdx
     return (cdx for cdx, _ in zip(cdx_iter, range(limit)))
+
+
+#=================================================================
+def cdx_scan_limit(cdx_iter, scan_limit, query):
+    """
+    read at most `scan_limit` cdx, before they are filtered.
+    Unlike `limit`, this also bounds the captures read when the filters
+    match few or none of them.
+    """
+    for scanned, cdx in enumerate(cdx_iter):
+        if scanned == scan_limit:
+            logger.warning('Index query stopped after reading %d captures: url=%s matchType=%s filter=%s',
+                           scan_limit, query.url, query.match_type, query.filters)
+            return
+
+        yield cdx
 
 
 #=================================================================
