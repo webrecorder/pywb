@@ -85,12 +85,16 @@ export default {
       const token = ++this.refreshToken;
       const collected = collectResources(win);
 
-      this.loading = true;
-      await fillTimings((collected.page ? [collected.page] : []).concat(collected.resources));
-      if (token !== this.refreshToken) {
-        return; // superseded by a newer refresh
+      // HEAD requests are only needed when the browser does not expose serverTiming
+      const all = (collected.page ? [collected.page] : []).concat(collected.resources);
+      if (all.some((res) => res.needsLookup)) {
+        this.loading = true;
+        await fillTimings(all);
+        if (token !== this.refreshToken) {
+          return; // superseded by a newer refresh
+        }
+        this.loading = false;
       }
-      this.loading = false;
 
       const result = computeTimeDiffs(collected);
       this.available = !!result.page || result.resources.length > 0;

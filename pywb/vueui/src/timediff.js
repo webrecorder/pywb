@@ -6,10 +6,11 @@
 // to each archived response with the timestamp, HTTP status and media type of
 // the capture it served (see RewriterApp._add_timediff_header).
 //
-// PerformanceResourceTiming.serverTiming is only exposed in secure contexts
-// (HTTPS / localhost), so it is not used: the header is read from the response
-// to a HEAD request for each resource instead, which works the same over HTTP
-// and HTTPS.
+// The header is read from PerformanceResourceTiming.serverTiming. That
+// property is only exposed in secure contexts (HTTPS / localhost) in some
+// browsers (Firefox), so when it is not available the header is read from the
+// response to a HEAD request for the resource instead. The HEAD requests are
+// only sent as a fallback, never when serverTiming works.
 
 const SECOND = 1;
 const MINUTE = 60 * SECOND;
@@ -114,26 +115,47 @@ export function parseReplayUrl(url, prefix) {
 }
 
 /**
- * Read the pywb metrics from a Server-Timing header value:
+ * Pick the pywb metrics out of a list of Server-Timing metrics:
  * capture timestamp, archived HTTP status and archived Content-Type.
+ * @param {{name: string, description: string}[]} metrics
+ * @returns {{timestamp: string|null, status: string|null, mime: string|null}}
+ */
+function readMetrics(metrics) {
+  const result = {timestamp: null, status: null, mime: null};
+  for (const metric of metrics) {
+    if (metric.name === "replay-ts" && /^\d{14}$/.test(metric.description)) {
+      result.timestamp = metric.description;
+    } else if (metric.name === "replay-status") {
+      result.status = metric.description;
+    } else if (metric.name === "replay-mime") {
+      result.mime = metric.description;
+    }
+  }
+  return result;
+}
+
+/**
+ * Read the pywb metrics from a performance entry's serverTiming list.
+ * @param {PerformanceResourceTiming} entry - must have a serverTiming list
+ * @returns {{timestamp: string|null, status: string|null, mime: string|null}}
+ */
+export function readServerTiming(entry) {
+  return readMetrics(entry.serverTiming);
+}
+
+/**
+ * Read the pywb metrics from a Server-Timing header value.
  * @param {string|null} header - e.g. 'replay-ts;desc="2025...", replay-status;desc="200"'
  * @returns {{timestamp: string|null, status: string|null, mime: string|null}}
  */
 export function parseServerTiming(header) {
-  const result = {timestamp: null, status: null, mime: null};
+  const metrics = [];
   const rx = /([\w-]+)\s*;\s*desc="([^"]*)"/g;
   let m;
   while ((m = rx.exec(header || "")) !== null) {
-    const [, name, desc] = m;
-    if (name === "replay-ts" && /^\d{14}$/.test(desc)) {
-      result.timestamp = desc;
-    } else if (name === "replay-status") {
-      result.status = desc;
-    } else if (name === "replay-mime") {
-      result.mime = desc;
-    }
+    metrics.push({name: m[1], description: m[2]});
   }
-  return result;
+  return readMetrics(metrics);
 }
 
 /**
@@ -185,30 +207,41 @@ export function collectResources(win) {
       if (!replay) {
         continue;
       }
-      // the document of the frame itself: its timestamp is known from
+      // serverTiming is missing when the browser does not expose it (e.g.
+      // Firefox outside a secure context): the resource then needs a HEAD request
+      const hasServerTiming = Array.isArray(entry.serverTiming);
+      const timing = hasServerTiming
+        ? readServerTiming(entry)
+        : {timestamp: null, status: null, mime: null};
+
+      // the document of the frame itself: its timestamp is also known from
       // wbinfo.timestamp, which pywb sets to the capture it served
-      const ownTimestamp = (entry.entryType === "navigation" && /^\d{14}$/.test(wbinfo.timestamp))
-        ? wbinfo.timestamp : null;
+      if (entry.entryType === "navigation" && !timing.timestamp && /^\d{14}$/.test(wbinfo.timestamp)) {
+        timing.timestamp = wbinfo.timestamp;
+      }
 
       // the same response can be listed twice, e.g. an iframe both as a
       // resource of its parent and as the navigation of its own frame
       const existing = seen.get(entry.name);
       if (existing) {
-        if (!existing.timestamp && ownTimestamp) {
-          existing.timestamp = ownTimestamp;
+        if (!existing.timestamp && timing.timestamp) {
+          Object.assign(existing, {timestamp: timing.timestamp, status: timing.status, mime: timing.mime});
         }
+        existing.needsLookup = existing.needsLookup && !hasServerTiming;
         continue;
       }
 
       const resource = {
         url: replay.url,
         replayUrl: entry.name,
-        timestamp: ownTimestamp,
-        status: null,
+        timestamp: timing.timestamp,
+        status: timing.status,
         // archived Content-Type (type/subtype), exactly as sent by pywb
-        mime: null,
+        mime: timing.mime,
         // pywb answered, but not from a WARC record: the resource is not archived
-        notArchived: false,
+        notArchived: hasServerTiming && !timing.timestamp && entry.responseStatus >= 400,
+        // serverTiming is unavailable: read the header with a HEAD request
+        needsLookup: !hasServerTiming,
         isPage: depth === 0 && entry.entryType === "navigation",
       };
 
@@ -232,10 +265,11 @@ export function collectResources(win) {
 }
 
 /**
- * Look up the capture timestamp, status and media type of each resource by
+ * Fallback for browsers that do not expose serverTiming: look up the capture
+ * timestamp, status and media type of each resource flagged needsLookup by
  * sending it a HEAD request and reading pywb's Server-Timing response header.
- * The resources are updated in place. A failed request leaves the resource
- * with no timestamp.
+ * Resources whose serverTiming was read are never requested. The resources are
+ * updated in place. A failed request leaves the resource with no timestamp.
  *
  * @param {object[]} resources - as returned by collectResources
  * @param {function} fetchFn - fetch implementation, for tests
@@ -243,11 +277,12 @@ export function collectResources(win) {
  * @returns {Promise<void>}
  */
 export async function fillTimings(resources, fetchFn = (...args) => window.fetch(...args), concurrency = 6) {
+  const pending = resources.filter((res) => res.needsLookup);
   let next = 0;
 
   const worker = async () => {
-    while (next < resources.length) {
-      const res = resources[next++];
+    while (next < pending.length) {
+      const res = pending[next++];
       try {
         const resp = await fetchFn(res.replayUrl, {method: "HEAD", credentials: "same-origin"});
         const timing = parseServerTiming(resp.headers.get("Server-Timing"));
@@ -261,7 +296,7 @@ export async function fillTimings(resources, fetchFn = (...args) => window.fetch
     }
   };
 
-  const count = Math.min(concurrency, resources.length);
+  const count = Math.min(concurrency, pending.length);
   await Promise.all(Array.from({length: count}, worker));
 }
 

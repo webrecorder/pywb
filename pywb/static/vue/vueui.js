@@ -5666,21 +5666,29 @@ var VueUI = (function(exports) {
 			url: original
 		};
 	}
-	function parseServerTiming(header) {
+	function readMetrics(metrics) {
 		const result = {
 			timestamp: null,
 			status: null,
 			mime: null
 		};
+		for (const metric of metrics) if (metric.name === "replay-ts" && /^\d{14}$/.test(metric.description)) result.timestamp = metric.description;
+		else if (metric.name === "replay-status") result.status = metric.description;
+		else if (metric.name === "replay-mime") result.mime = metric.description;
+		return result;
+	}
+	function readServerTiming(entry) {
+		return readMetrics(entry.serverTiming);
+	}
+	function parseServerTiming(header) {
+		const metrics = [];
 		const rx = /([\w-]+)\s*;\s*desc="([^"]*)"/g;
 		let m;
-		while ((m = rx.exec(header || "")) !== null) {
-			const [, name, desc] = m;
-			if (name === "replay-ts" && /^\d{14}$/.test(desc)) result.timestamp = desc;
-			else if (name === "replay-status") result.status = desc;
-			else if (name === "replay-mime") result.mime = desc;
-		}
-		return result;
+		while ((m = rx.exec(header || "")) !== null) metrics.push({
+			name: m[1],
+			description: m[2]
+		});
+		return readMetrics(metrics);
 	}
 	function formatTimestamp(ts) {
 		if (!ts || !/^\d{14}$/.test(ts)) return "";
@@ -5704,19 +5712,31 @@ var VueUI = (function(exports) {
 			for (const entry of entries) {
 				const replay = parseReplayUrl(entry.name, prefix);
 				if (!replay) continue;
-				const ownTimestamp = entry.entryType === "navigation" && /^\d{14}$/.test(wbinfo.timestamp) ? wbinfo.timestamp : null;
+				const hasServerTiming = Array.isArray(entry.serverTiming);
+				const timing = hasServerTiming ? readServerTiming(entry) : {
+					timestamp: null,
+					status: null,
+					mime: null
+				};
+				if (entry.entryType === "navigation" && !timing.timestamp && /^\d{14}$/.test(wbinfo.timestamp)) timing.timestamp = wbinfo.timestamp;
 				const existing = seen.get(entry.name);
 				if (existing) {
-					if (!existing.timestamp && ownTimestamp) existing.timestamp = ownTimestamp;
+					if (!existing.timestamp && timing.timestamp) Object.assign(existing, {
+						timestamp: timing.timestamp,
+						status: timing.status,
+						mime: timing.mime
+					});
+					existing.needsLookup = existing.needsLookup && !hasServerTiming;
 					continue;
 				}
 				const resource = {
 					url: replay.url,
 					replayUrl: entry.name,
-					timestamp: ownTimestamp,
-					status: null,
-					mime: null,
-					notArchived: false,
+					timestamp: timing.timestamp,
+					status: timing.status,
+					mime: timing.mime,
+					notArchived: hasServerTiming && !timing.timestamp && entry.responseStatus >= 400,
+					needsLookup: !hasServerTiming,
 					isPage: depth === 0 && entry.entryType === "navigation"
 				};
 				seen.set(entry.name, resource);
@@ -5732,10 +5752,11 @@ var VueUI = (function(exports) {
 		};
 	}
 	async function fillTimings(resources, fetchFn = (...args) => window.fetch(...args), concurrency = 6) {
+		const pending = resources.filter((res) => res.needsLookup);
 		let next = 0;
 		const worker = async () => {
-			while (next < resources.length) {
-				const res = resources[next++];
+			while (next < pending.length) {
+				const res = pending[next++];
 				try {
 					const resp = await fetchFn(res.replayUrl, {
 						method: "HEAD",
@@ -5749,7 +5770,7 @@ var VueUI = (function(exports) {
 				} catch {}
 			}
 		};
-		const count = Math.min(concurrency, resources.length);
+		const count = Math.min(concurrency, pending.length);
 		await Promise.all(Array.from({ length: count }, worker));
 	}
 	function computeTimeDiffs({ page, resources }) {
@@ -5803,10 +5824,13 @@ var VueUI = (function(exports) {
 				}
 				const token = ++this.refreshToken;
 				const collected = collectResources(win);
-				this.loading = true;
-				await fillTimings((collected.page ? [collected.page] : []).concat(collected.resources));
-				if (token !== this.refreshToken) return;
-				this.loading = false;
+				const all = (collected.page ? [collected.page] : []).concat(collected.resources);
+				if (all.some((res) => res.needsLookup)) {
+					this.loading = true;
+					await fillTimings(all);
+					if (token !== this.refreshToken) return;
+					this.loading = false;
+				}
 				const result = computeTimeDiffs(collected);
 				this.available = !!result.page || result.resources.length > 0;
 				this.page = result.page;
