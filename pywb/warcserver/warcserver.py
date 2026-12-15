@@ -97,7 +97,8 @@ class WarcServer(BaseWarcServer):
             certs_config = self.config['certificates']
             DefaultAdapters.live_adapter = PywbHttpAdapter(max_retries=Retry(3),
                                                            cert_reqs=certs_config.get('cert_reqs', 'CERT_NONE'),
-                                                           ca_cert_dir=certs_config.get('ca_cert_dir'))
+                                                           ca_cert_dir=certs_config.get('ca_cert_dir'),
+                                                           guarded=True)
             DefaultAdapters.remote_adapter = PywbHttpAdapter(max_retries=Retry(3),
                                                              cert_reqs=certs_config.get('cert_reqs', 'CERT_NONE'),
                                                              ca_cert_dir=certs_config.get('ca_cert_dir'))
