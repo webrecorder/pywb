@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 
 import json
+import logging
 import re
 import sys
 
@@ -16,6 +17,8 @@ from pywb.rewrite.content_rewriter import StreamingRewriter, BaseContentRewriter
 from pywb.utils.refresh import rewrite_refresh
 
 import html.parser
+
+logger = logging.getLogger(__name__)
 
 try:
     orig_unescape = html.parser.unescape
@@ -645,9 +648,24 @@ class HTMLRewriter(HTMLRewriterMixin, HTMLParser):
             self.out.write(string)
 
     def _internal_close(self):
-        if (self._wb_parse_context):
-            end_tag = '</' + self._wb_parse_context + '>'
-            self.feed(end_tag)
+        # Parse whatever input HTMLParser hasn't processed yet. It can be
+        # holding back the rest of a script or style, so this must happen
+        # before the parse context is cleared below.
+        try:
+            HTMLParser.close(self)
+
+            # Older versions of HTMLParser leave the text of an
+            # unterminated script or style unparsed
+            if self._wb_parse_context and self.rawdata:
+                self.parse_data(self.rawdata)
+                self.rawdata = ''
+        except Exception:  # pragma: no cover
+            logger.exception('Error rewriting HTML at end of document: %s',
+                             self.url_rewriter.wburl.url)
+
+        # The document ended inside a script or style tag, so close it
+        if self._wb_parse_context:
+            self.out.write('</' + self._wb_parse_context + '>')
             self._wb_parse_context = None
 
         # if haven't insert head_insert, but wrote some content
@@ -655,12 +673,6 @@ class HTMLRewriter(HTMLRewriterMixin, HTMLParser):
         if self.head_insert and self.parsed_any:
             self.out.write(self.head_insert)
             self.head_insert = None
-
-        try:
-            HTMLParser.close(self)
-        except Exception:  # pragma: no cover
-            # only raised in 2.6
-            pass
 
     # called to unescape attrs -- do not unescape!
     def unescape(self, s):
