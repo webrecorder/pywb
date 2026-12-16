@@ -5,6 +5,29 @@ from urllib.parse import unquote
 
 
 # =================================================================
+# XML namespace urls that JS compares as strings (e.g. React, to choose
+# createElement or createElementNS), so must not be rewritten
+NO_REWRITE_URLS = (
+    'http://www.w3.org/1999/xhtml',
+    'http://www.w3.org/2000/svg',
+    'http://www.w3.org/1998/Math/MathML',
+    'http://www.w3.org/1999/xlink',
+    'http://www.w3.org/XML/1998/namespace',
+    'http://www.w3.org/2000/xmlns/',
+)
+
+
+def not_followed_by_url(urls):
+    """Negative lookahead rejecting a string that is exactly one of the
+    given urls. Slashes may be escaped with backslashes, so the urls
+    also match in escaped JS strings.
+    """
+    slash = r'\\{0,4}/'
+    alts = [re.escape(url).replace('/', slash) for url in urls]
+    return '(?!(?:' + '|'.join(alts) + r')(?=\\*["\'`]))'
+
+
+# =================================================================
 class RxRules(object):
     HTTPX_MATCH_STR = r'https?:\\?/\\?/[A-Za-z0-9:_@.-]+'
 
@@ -242,7 +265,8 @@ class JSLinkAndLocationRewriterRules(JSLocationRewriterRules):
     # JS_HTTPX = r'(?<=["\';])(?:https?:)?\\{0,4}/\\{0,4}/[A-Za-z0-9:_@.\-/\\?&#]+(?=["\';&\\])'
 
     # JS_HTTPX = r'(?:(?<=["\';])https?:|(?<=["\']))\\{0,4}/\\{0,4}/[A-Za-z0-9:_@.-][^"\s\';&\\]*(?=["\';&\\])'
-    JS_HTTPX = r'(?:(?<=["\';])https?:|(?<=["\']))\\{0,4}/\\{0,4}/[A-Za-z0-9:_@%.\\-]+/'
+    JS_HTTPX = (r'(?:(?<=["\';])' + not_followed_by_url(NO_REWRITE_URLS) +
+                r'https?:|(?<=["\']))\\{0,4}/\\{0,4}/[A-Za-z0-9:_@%.\\-]+/')
 
     def get_rules(self, prefix):
         rules = super(JSLinkAndLocationRewriterRules, self).get_rules(prefix)
@@ -326,7 +350,8 @@ class JSWombatModuleRules(JSWombatProxyRules):
                 '(function() { return arguments })(),')
 
     # like JSLinkAndLocationRewriterRules.JS_HTTPX, plus urls after a backtick
-    JS_HTTPX = r'(?:(?<=["\';`])https?:|(?<=["\';`]))\\{0,4}/\\{0,4}/[A-Za-z0-9:_@%.\\-]+/'
+    JS_HTTPX = (r'(?:(?<=["\';`])' + not_followed_by_url(NO_REWRITE_URLS) +
+                r'https?:|(?<=["\';`]))\\{0,4}/\\{0,4}/[A-Za-z0-9:_@%.\\-]+/')
 
     # import/export statement urls are rewritten with esm_ to keep the
     # module identity of the import graph (js_ would load them twice)
