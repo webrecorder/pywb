@@ -4870,6 +4870,69 @@ var VueUI = (function(exports) {
 		const camelKey = camelize(key);
 		return Array.isArray(props) ? props.some((prop) => camelize(prop) === camelKey) : Object.keys(props).some((prop) => camelize(prop) === camelKey);
 	}
+	var getModelAssigner = (vnode) => {
+		const fn = vnode.props["onUpdate:modelValue"] || false;
+		return isArray(fn) ? (value) => invokeArrayFns(fn, value) : fn;
+	};
+	function onCompositionStart(e) {
+		e.target.composing = true;
+	}
+	function onCompositionEnd(e) {
+		const target = e.target;
+		if (target.composing) {
+			target.composing = false;
+			target.dispatchEvent(new Event("input"));
+		}
+	}
+	var assignKey = Symbol("_assign");
+	var initialValueKey = Symbol("_initialValue");
+	function castValue(value, trim, number) {
+		if (trim) value = value.trim();
+		if (number) value = looseToNumber(value);
+		return value;
+	}
+	var vModelText = {
+		created(el, { modifiers: { lazy, trim, number } }, vnode) {
+			if (el.parentNode) {
+				if (el.type === "text") el[initialValueKey] = el.defaultValue.replace(/[\r\n]/g, "");
+				else if (el.type === "textarea") el[initialValueKey] = el.defaultValue.replace(/\r\n?/g, "\n");
+			}
+			el[assignKey] = getModelAssigner(vnode);
+			const castToNumber = number || vnode.props && vnode.props.type === "number";
+			addEventListener$1(el, lazy ? "change" : "input", (e) => {
+				if (e.target.composing) return;
+				el[assignKey](castValue(el.value, trim, castToNumber));
+			});
+			if (trim || castToNumber) addEventListener$1(el, "change", () => {
+				el.value = castValue(el.value, trim, castToNumber);
+			});
+			if (!lazy) {
+				addEventListener$1(el, "compositionstart", onCompositionStart);
+				addEventListener$1(el, "compositionend", onCompositionEnd);
+				addEventListener$1(el, "change", onCompositionEnd);
+			}
+		},
+		mounted(el, { value, modifiers: { trim, number } }) {
+			const newValue = value == null ? "" : value;
+			const initialValue = el[initialValueKey];
+			delete el[initialValueKey];
+			if (initialValue !== void 0 && (el.type === "text" || el.type === "textarea") && el.value !== initialValue) el[assignKey](castValue(el.value, trim, number));
+			else el.value = newValue;
+		},
+		beforeUpdate(el, { value, oldValue, modifiers: { lazy, trim, number } }, vnode) {
+			el[assignKey] = getModelAssigner(vnode);
+			if (el.composing) return;
+			const elValue = (number || el.type === "number") && !/^0\d/.test(el.value) ? looseToNumber(el.value) : el.value;
+			const newValue = value == null ? "" : value;
+			if (elValue === newValue) return;
+			const rootNode = el.getRootNode();
+			if ((rootNode instanceof Document || rootNode instanceof ShadowRoot) && rootNode.activeElement === el && el.type !== "range") {
+				if (lazy && value === oldValue) return;
+				if (trim && el.value.trim() === newValue) return;
+			}
+			el.value = newValue;
+		}
+	};
 	var systemModifiers = [
 		"ctrl",
 		"shift",
@@ -5907,7 +5970,8 @@ var VueUI = (function(exports) {
 					allLocales: {}
 				},
 				timelineHighlight: false,
-				locales: []
+				locales: [],
+				searchUrl: ""
 			};
 		},
 		components: {
@@ -5917,6 +5981,12 @@ var VueUI = (function(exports) {
 			TimediffPanel: TimediffPanel_default
 		},
 		emits: ["show-snapshot", "data-set-and-render-completed"],
+		watch: { "config.url": {
+			handler(url) {
+				this.searchUrl = url || "";
+			},
+			immediate: true
+		} },
 		mounted: function() {
 			addEventListener("unload", (event) => {});
 		},
@@ -5992,7 +6062,7 @@ var VueUI = (function(exports) {
 			},
 			gotoUrl(event) {
 				event.preventDefault();
-				const newUrl = document.querySelector("#theurl").value;
+				const newUrl = this.searchUrl;
 				if (newUrl !== this.config.url) {
 					const ts = this.config.timestamp === void 0 ? "*" : this.config.timestamp;
 					window.location.href = this.config.prefix + ts + (ts ? "/" : "") + newUrl;
@@ -6069,11 +6139,7 @@ var VueUI = (function(exports) {
 		class: "flex-grow-1 d-flex",
 		id: "searchdiv"
 	};
-	var _hoisted_6 = [
-		"value",
-		"aria-label",
-		"title"
-	];
+	var _hoisted_6 = ["aria-label", "title"];
 	var _hoisted_7 = ["aria-label"];
 	var _hoisted_8 = {
 		class: "collapse navbar-collapse ml-auto",
@@ -6177,20 +6243,20 @@ var VueUI = (function(exports) {
 					id: "logo-img",
 					alt: _ctx.$_("Logo")
 				}, null, 8, _hoisted_4)])),
-				_cache[19] || (_cache[19] = createTextVNode()),
+				_cache[20] || (_cache[20] = createTextVNode()),
 				createBaseVNode("div", _hoisted_5, [createBaseVNode("form", {
 					class: "form-inline my-2 my-md-0 mx-lg-auto",
 					role: "search",
-					onSubmit: _cache[0] || (_cache[0] = (...args) => $options.gotoUrl && $options.gotoUrl(...args))
-				}, [createBaseVNode("input", {
+					onSubmit: _cache[1] || (_cache[1] = (...args) => $options.gotoUrl && $options.gotoUrl(...args))
+				}, [withDirectives(createBaseVNode("input", {
 					id: "theurl",
 					type: "text",
-					value: _ctx.config.url,
+					"onUpdate:modelValue": _cache[0] || (_cache[0] = ($event) => _ctx.searchUrl = $event),
 					height: "31",
 					"aria-label": _ctx.$_("Search for archival capture of URL"),
 					title: _ctx.$_("Search for archival capture of URL")
-				}, null, 8, _hoisted_6)], 32)]),
-				_cache[20] || (_cache[20] = createTextVNode()),
+				}, null, 8, _hoisted_6), [[vModelText, _ctx.searchUrl]])], 32)]),
+				_cache[21] || (_cache[21] = createTextVNode()),
 				createBaseVNode("button", {
 					class: "navbar-toggler btn btn-sm",
 					id: "collapse-button",
@@ -6200,8 +6266,8 @@ var VueUI = (function(exports) {
 					"aria-controls": "navbarCollapse",
 					"aria-expanded": "false",
 					"aria-label": _ctx.$_("Toggle navigation")
-				}, [..._cache[7] || (_cache[7] = [createBaseVNode("span", { class: "navbar-toggler-icon" }, null, -1)])], 8, _hoisted_7),
-				_cache[21] || (_cache[21] = createTextVNode()),
+				}, [..._cache[8] || (_cache[8] = [createBaseVNode("span", { class: "navbar-toggler-icon" }, null, -1)])], 8, _hoisted_7),
+				_cache[22] || (_cache[22] = createTextVNode()),
 				createBaseVNode("div", _hoisted_8, [createBaseVNode("ul", _hoisted_9, [
 					createBaseVNode("li", _hoisted_10, [$options.previousSnapshot ? (openBlock(), createElementBlock("button", {
 						key: 0,
@@ -6211,12 +6277,12 @@ var VueUI = (function(exports) {
 							"btn-outline-dark": !$options.lightButtons
 						}]),
 						title: _ctx.$_("Previous capture"),
-						onClick: _cache[1] || (_cache[1] = (...args) => $options.gotoPreviousSnapshot && $options.gotoPreviousSnapshot(...args))
+						onClick: _cache[2] || (_cache[2] = (...args) => $options.gotoPreviousSnapshot && $options.gotoPreviousSnapshot(...args))
 					}, [createBaseVNode("i", {
 						class: "fas fa-arrow-left",
 						title: _ctx.$_("Previous capture")
 					}, null, 8, _hoisted_12)], 10, _hoisted_11)) : createCommentVNode("", true)]),
-					_cache[13] || (_cache[13] = createTextVNode()),
+					_cache[14] || (_cache[14] = createTextVNode()),
 					createBaseVNode("li", _hoisted_13, [$options.nextSnapshot ? (openBlock(), createElementBlock("button", {
 						key: 0,
 						class: normalizeClass(["btn btn-sm", {
@@ -6225,12 +6291,12 @@ var VueUI = (function(exports) {
 							"btn-outline-dark": !$options.lightButtons
 						}]),
 						title: _ctx.$_("Next capture"),
-						onClick: _cache[2] || (_cache[2] = (...args) => $options.gotoNextSnapshot && $options.gotoNextSnapshot(...args))
+						onClick: _cache[3] || (_cache[3] = (...args) => $options.gotoNextSnapshot && $options.gotoNextSnapshot(...args))
 					}, [createBaseVNode("i", {
 						class: "fas fa-arrow-right",
 						title: _ctx.$_("Next capture")
 					}, null, 8, _hoisted_15)], 10, _hoisted_14)) : createCommentVNode("", true)]),
-					_cache[14] || (_cache[14] = createTextVNode()),
+					_cache[15] || (_cache[15] = createTextVNode()),
 					createBaseVNode("li", _hoisted_16, [createBaseVNode("button", {
 						class: normalizeClass(["btn btn-sm", {
 							active: _ctx.showFullView,
@@ -6238,10 +6304,10 @@ var VueUI = (function(exports) {
 							"btn-outline-dark": !$options.lightButtons
 						}]),
 						"aria-pressed": _ctx.showFullView ? true : false,
-						onClick: _cache[3] || (_cache[3] = (...args) => $options.toggleFullView && $options.toggleFullView(...args)),
+						onClick: _cache[4] || (_cache[4] = (...args) => $options.toggleFullView && $options.toggleFullView(...args)),
 						title: _ctx.showFullView ? _ctx.$_("Hide calendar") : _ctx.$_("Show calendar")
-					}, [..._cache[8] || (_cache[8] = [createBaseVNode("i", { class: "far fa-calendar-alt" }, null, -1)])], 10, _hoisted_17)]),
-					_cache[15] || (_cache[15] = createTextVNode()),
+					}, [..._cache[9] || (_cache[9] = [createBaseVNode("i", { class: "far fa-calendar-alt" }, null, -1)])], 10, _hoisted_17)]),
+					_cache[16] || (_cache[16] = createTextVNode()),
 					createBaseVNode("li", _hoisted_18, [createBaseVNode("button", {
 						class: normalizeClass(["btn btn-sm", {
 							active: _ctx.showTimelineView,
@@ -6249,10 +6315,10 @@ var VueUI = (function(exports) {
 							"btn-outline-dark": !$options.lightButtons
 						}]),
 						"aria-pressed": _ctx.showTimelineView,
-						onClick: _cache[4] || (_cache[4] = (...args) => $options.toggleTimelineView && $options.toggleTimelineView(...args)),
+						onClick: _cache[5] || (_cache[5] = (...args) => $options.toggleTimelineView && $options.toggleTimelineView(...args)),
 						title: _ctx.showTimelineView ? _ctx.$_("Hide timeline") : _ctx.$_("Show timeline")
-					}, [..._cache[9] || (_cache[9] = [createBaseVNode("i", { class: "far fa-chart-bar" }, null, -1)])], 10, _hoisted_19)]),
-					_cache[16] || (_cache[16] = createTextVNode()),
+					}, [..._cache[10] || (_cache[10] = [createBaseVNode("i", { class: "far fa-chart-bar" }, null, -1)])], 10, _hoisted_19)]),
+					_cache[17] || (_cache[17] = createTextVNode()),
 					$options.timediffEnabled && $options.hasReplayFrame() ? (openBlock(), createElementBlock("li", _hoisted_20, [createBaseVNode("button", {
 						class: normalizeClass(["btn btn-sm", {
 							active: _ctx.showTimediffView,
@@ -6260,10 +6326,10 @@ var VueUI = (function(exports) {
 							"btn-outline-dark": !$options.lightButtons
 						}]),
 						"aria-pressed": _ctx.showTimediffView,
-						onClick: _cache[5] || (_cache[5] = (...args) => $options.toggleTimediffView && $options.toggleTimediffView(...args)),
+						onClick: _cache[6] || (_cache[6] = (...args) => $options.toggleTimediffView && $options.toggleTimediffView(...args)),
 						title: _ctx.showTimediffView ? _ctx.$_("Hide resource timestamps") : _ctx.$_("Show resource timestamps")
-					}, [..._cache[10] || (_cache[10] = [createBaseVNode("i", { class: "far fa-clock" }, null, -1)])], 10, _hoisted_21)])) : createCommentVNode("", true),
-					_cache[17] || (_cache[17] = createTextVNode()),
+					}, [..._cache[11] || (_cache[11] = [createBaseVNode("i", { class: "far fa-clock" }, null, -1)])], 10, _hoisted_21)])) : createCommentVNode("", true),
+					_cache[18] || (_cache[18] = createTextVNode()),
 					createBaseVNode("li", _hoisted_22, [$options.printingEnabled && $options.hasReplayFrame() ? (openBlock(), createElementBlock("button", {
 						key: 0,
 						class: normalizeClass(["btn btn-sm", {
@@ -6271,10 +6337,10 @@ var VueUI = (function(exports) {
 							"btn-outline-dark": !$options.lightButtons
 						}]),
 						"aria-pressed": $options.printReplayFrame,
-						onClick: _cache[6] || (_cache[6] = (...args) => $options.printReplayFrame && $options.printReplayFrame(...args)),
+						onClick: _cache[7] || (_cache[7] = (...args) => $options.printReplayFrame && $options.printReplayFrame(...args)),
 						title: _ctx.$_("Print")
-					}, [..._cache[11] || (_cache[11] = [createBaseVNode("i", { class: "fas fa-print" }, null, -1)])], 10, _hoisted_23)) : createCommentVNode("", true)]),
-					_cache[18] || (_cache[18] = createTextVNode()),
+					}, [..._cache[12] || (_cache[12] = [createBaseVNode("i", { class: "fas fa-print" }, null, -1)])], 10, _hoisted_23)) : createCommentVNode("", true)]),
+					_cache[19] || (_cache[19] = createTextVNode()),
 					$options.localesAreSet ? (openBlock(), createElementBlock("li", _hoisted_24, [
 						createBaseVNode("button", {
 							class: normalizeClass(["btn btn-sm dropdown-toggle", {
@@ -6291,7 +6357,7 @@ var VueUI = (function(exports) {
 							class: "fas fa-globe-africa",
 							title: _ctx.$_("Language:")
 						}, null, 8, _hoisted_26)], 10, _hoisted_25),
-						_cache[12] || (_cache[12] = createTextVNode()),
+						_cache[13] || (_cache[13] = createTextVNode()),
 						createBaseVNode("div", _hoisted_27, [(openBlock(true), createElementBlock(Fragment, null, renderList(_ctx.config.allLocales, (locPath, key) => {
 							return openBlock(), createElementBlock("a", {
 								class: "dropdown-item",
@@ -6302,28 +6368,28 @@ var VueUI = (function(exports) {
 					])) : createCommentVNode("", true)
 				])])
 			], 4),
-			_cache[25] || (_cache[25] = createTextVNode()),
+			_cache[26] || (_cache[26] = createTextVNode()),
 			createBaseVNode("nav", {
 				class: "navbar navbar-light justify-content-center title-nav fixed-top",
 				id: "second-navbar",
 				style: normalizeStyle($options.navbarStyle)
 			}, [
 				!_ctx.currentSnapshot ? (openBlock(), createElementBlock("span", _hoisted_29, "\u00A0")) : createCommentVNode("", true),
-				_cache[23] || (_cache[23] = createTextVNode()),
+				_cache[24] || (_cache[24] = createTextVNode()),
 				_ctx.currentSnapshot ? (openBlock(), createElementBlock("span", _hoisted_30, [
 					createBaseVNode("span", _hoisted_31, [createTextVNode(toDisplayString(_ctx.$_("Current Capture")) + ": \n          ", 1), _ctx.config.title ? (openBlock(), createElementBlock("span", _hoisted_32, toDisplayString(_ctx.config.title), 1)) : createCommentVNode("", true)]),
-					_cache[22] || (_cache[22] = createTextVNode()),
+					_cache[23] || (_cache[23] = createTextVNode()),
 					_ctx.config.title ? (openBlock(), createElementBlock("span", _hoisted_33, "|")) : createCommentVNode("", true),
 					createTextVNode(" " + toDisplayString(_ctx.currentSnapshot.getTimeDateFormatted()), 1)
 				])) : createCommentVNode("", true)
 			], 4),
-			_cache[26] || (_cache[26] = createTextVNode()),
+			_cache[27] || (_cache[27] = createTextVNode()),
 			createBaseVNode("div", _hoisted_34, [_ctx.currentPeriod && _ctx.showTimelineView ? (openBlock(), createElementBlock("div", _hoisted_35, [createBaseVNode("div", _hoisted_36, [
 				createBaseVNode("div", _hoisted_37, [createVNode(_component_TimelineBreadcrumbs, {
 					period: _ctx.currentPeriod,
 					onGotoPeriod: $options.gotoPeriod
 				}, null, 8, ["period", "onGotoPeriod"])]),
-				_cache[24] || (_cache[24] = createTextVNode()),
+				_cache[25] || (_cache[25] = createTextVNode()),
 				createBaseVNode("div", _hoisted_38, [createVNode(_component_Timeline, {
 					period: _ctx.currentPeriod,
 					highlight: _ctx.timelineHighlight,
@@ -6338,7 +6404,7 @@ var VueUI = (function(exports) {
 					"onGotoPeriod"
 				])])
 			])])) : createCommentVNode("", true)]),
-			_cache[27] || (_cache[27] = createTextVNode()),
+			_cache[28] || (_cache[28] = createTextVNode()),
 			_ctx.currentPeriod && _ctx.showFullView && _ctx.currentPeriod.children.length ? (openBlock(), createElementBlock("div", _hoisted_39, [createBaseVNode("div", _hoisted_40, [createVNode(_component_CalendarYear, {
 				period: _ctx.currentPeriod,
 				"current-snapshot": _ctx.currentSnapshot,
@@ -6348,7 +6414,7 @@ var VueUI = (function(exports) {
 				"current-snapshot",
 				"onGotoPeriod"
 			])])])) : createCommentVNode("", true),
-			_cache[28] || (_cache[28] = createTextVNode()),
+			_cache[29] || (_cache[29] = createTextVNode()),
 			$options.timediffEnabled && _ctx.showTimediffView ? (openBlock(), createElementBlock("div", _hoisted_41, [createBaseVNode("div", _hoisted_42, [(openBlock(), createBlock(_component_TimediffPanel, { key: $options.timediffKey }))])])) : createCommentVNode("", true)
 		], 2);
 	}

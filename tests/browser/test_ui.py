@@ -28,6 +28,7 @@ def test_calendar_opens_capture(page, server_side):
 
 def test_search_goes_to_calendar(page, server_side):
     page.goto(server_side.coll_url('*/' + SITE + '/'))
+    expect(page.get_by_text('All-time (2 captures)')).to_be_visible()
 
     search = page.get_by_role('textbox', name='Search for archival capture of URL')
     search.fill(SITE + '/second.html')
