@@ -238,6 +238,14 @@ r"""
 >>> parse('<link rel="modulepreload" href="http://example.com/mod.mjs">')
 <link rel="modulepreload" href="/web/20131226101010esm_/http://example.com/mod.mjs">
 
+# import maps: URL values (and URL-like keys/scopes) use esm_, bare specifiers stay
+>>> parse('<script type="importmap">{"imports":{"react":"https://example.com/react.js","./a":"/a.js"},"scopes":{"https://example.com/s/":{"x":"../x.js"}}}</script>')
+<script type="importmap">{"imports": {"react": "/web/20131226101010esm_/https://example.com/react.js", "/web/20131226101010esm_/http://example.com/some/path/a": "/web/20131226101010esm_/http://example.com/a.js"}, "scopes": {"/web/20131226101010esm_/https://example.com/s/": {"x": "/web/20131226101010esm_/http://example.com/some/x.js"}}}</script>
+
+# invalid import map left untouched
+>>> parse('<script type="importmap">{not json}</script>')
+<script type="importmap">{not json}</script>
+
 # Rocket Loader's mangled type is left alone, src still gets esm_
 >>> parse('<script type="f1c05bf51506f74673900207-module" src="http://example.com/mod.js"></script>')
 <script type="f1c05bf51506f74673900207-module" src="/web/20131226101010esm_/http://example.com/mod.js"></script>

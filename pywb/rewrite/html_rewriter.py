@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 
+import json
 import re
 import sys
 
@@ -133,6 +134,7 @@ class HTMLRewriterMixin(StreamingRewriter):
         super(HTMLRewriterMixin, self).__init__(url_rewriter, False)
         self.charset = charset
         self._wb_parse_context = None
+        self._wb_importmap_buff = None
 
         if js_rewriter:
             self.js_rewriter = js_rewriter
@@ -482,6 +484,11 @@ class HTMLRewriterMixin(StreamingRewriter):
             elif tag == 'script':
                 if self._allow_js_type(tag_attrs):
                     self._wb_parse_context = 'script'
+                elif (self.get_attr(tag_attrs, 'type') or '').strip().lower() == 'importmap':
+                    # import maps resolve natively in the browser (wombat can't intercept),
+                    # so URLs must be rewritten here. Buffer, as data may arrive in chunks
+                    self._wb_parse_context = 'script'
+                    self._wb_importmap_buff = []
 
     def _allow_js_type(self, tag_attrs):
         type_value = self.get_attr(tag_attrs, 'type')
@@ -532,7 +539,38 @@ class HTMLRewriterMixin(StreamingRewriter):
         else:
             self.out.write(' ' + name + '=""')
 
+    def _rewrite_importmap(self, text):
+        # rewrite with esm_ to match <script type="module">, so module identity is shared
+        # only imports and scopes are kept, original text is returned if unparseable
+        def rw(url, is_key=False):
+            if not isinstance(url, str):
+                return url
+            # bare specifiers (keys only) are not URLs and must stay as is
+            if is_key and not url.startswith(self.url_rewriter.PROTOCOLS +
+                                             ('/', './', '../')):
+                return url
+            return self.url_rewriter.rewrite(url, 'esm_', True)
+
+        def rw_map(imap):
+            return {rw(k, True): rw(v) for k, v in imap.items()}
+
+        try:
+            root = json.loads(text)
+            output = {'imports': rw_map(root.get('imports') or {})}
+
+            scopes = root.get('scopes')
+            if scopes:
+                output['scopes'] = {rw(k, True): rw_map(v) for k, v in scopes.items()}
+
+            return json.dumps(output, ensure_ascii=False)
+        except Exception:
+            return text
+
     def parse_data(self, data):
+        if self._wb_importmap_buff is not None:
+            self._wb_importmap_buff.append(data)
+            return
+
         if self._wb_parse_context == 'script':
             data = self._rewrite_script(data)
         elif self._wb_parse_context == 'style':
@@ -643,6 +681,10 @@ class HTMLRewriter(HTMLRewriterMixin, HTMLParser):
     def handle_endtag(self, tag):
         if (tag == self._wb_parse_context):
             self._wb_parse_context = None
+
+            if self._wb_importmap_buff is not None:
+                self.out.write(self._rewrite_importmap(''.join(self._wb_importmap_buff)))
+                self._wb_importmap_buff = None
 
         if tag == 'head' and not self.has_base:
             self._write_default_base()
