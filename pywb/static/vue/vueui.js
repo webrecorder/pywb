@@ -5729,16 +5729,29 @@ var VueUI = (function(exports) {
 			url: original
 		};
 	}
-	function readServerTiming(entry) {
+	function readMetrics(metrics) {
 		const result = {
 			timestamp: null,
 			status: null,
 			mime: null
 		};
-		for (const metric of entry.serverTiming || []) if (metric.name === "replay-ts" && /^\d{14}$/.test(metric.description)) result.timestamp = metric.description;
+		for (const metric of metrics) if (metric.name === "replay-ts" && /^\d{14}$/.test(metric.description)) result.timestamp = metric.description;
 		else if (metric.name === "replay-status") result.status = metric.description;
 		else if (metric.name === "replay-mime") result.mime = metric.description;
 		return result;
+	}
+	function readServerTiming(entry) {
+		return readMetrics(entry.serverTiming);
+	}
+	function parseServerTiming(header) {
+		const metrics = [];
+		const rx = /([\w-]+)\s*;\s*desc="([^"]*)"/g;
+		let m;
+		while ((m = rx.exec(header || "")) !== null) metrics.push({
+			name: m[1],
+			description: m[2]
+		});
+		return readMetrics(metrics);
 	}
 	function formatTimestamp(ts) {
 		if (!ts || !/^\d{14}$/.test(ts)) return "";
@@ -5762,7 +5775,12 @@ var VueUI = (function(exports) {
 			for (const entry of entries) {
 				const replay = parseReplayUrl(entry.name, prefix);
 				if (!replay) continue;
-				const timing = readServerTiming(entry);
+				const hasServerTiming = Array.isArray(entry.serverTiming);
+				const timing = hasServerTiming ? readServerTiming(entry) : {
+					timestamp: null,
+					status: null,
+					mime: null
+				};
 				if (entry.entryType === "navigation" && !timing.timestamp && /^\d{14}$/.test(wbinfo.timestamp)) timing.timestamp = wbinfo.timestamp;
 				const existing = seen.get(entry.name);
 				if (existing) {
@@ -5771,6 +5789,7 @@ var VueUI = (function(exports) {
 						status: timing.status,
 						mime: timing.mime
 					});
+					existing.needsLookup = existing.needsLookup && !hasServerTiming;
 					continue;
 				}
 				const resource = {
@@ -5779,7 +5798,8 @@ var VueUI = (function(exports) {
 					timestamp: timing.timestamp,
 					status: timing.status,
 					mime: timing.mime,
-					notArchived: !timing.timestamp && entry.responseStatus >= 400,
+					notArchived: hasServerTiming && !timing.timestamp && entry.responseStatus >= 400,
+					needsLookup: !hasServerTiming,
 					isPage: depth === 0 && entry.entryType === "navigation"
 				};
 				seen.set(entry.name, resource);
@@ -5793,6 +5813,28 @@ var VueUI = (function(exports) {
 			page,
 			resources
 		};
+	}
+	async function fillTimings(resources, fetchFn = (...args) => window.fetch(...args), concurrency = 6) {
+		const pending = resources.filter((res) => res.needsLookup);
+		let next = 0;
+		const worker = async () => {
+			while (next < pending.length) {
+				const res = pending[next++];
+				try {
+					const resp = await fetchFn(res.replayUrl, {
+						method: "HEAD",
+						credentials: "same-origin"
+					});
+					const timing = parseServerTiming(resp.headers.get("Server-Timing"));
+					res.timestamp = timing.timestamp || res.timestamp;
+					res.status = timing.status;
+					res.mime = timing.mime;
+					res.notArchived = !timing.timestamp && resp.status >= 400;
+				} catch {}
+			}
+		};
+		const count = Math.min(concurrency, pending.length);
+		await Promise.all(Array.from({ length: count }, worker));
 	}
 	function computeTimeDiffs({ page, resources }) {
 		const pageTs = page ? page.timestamp : null;
@@ -5824,6 +5866,8 @@ var VueUI = (function(exports) {
 		data: function() {
 			return {
 				available: true,
+				loading: false,
+				refreshToken: 0,
 				page: null,
 				resources: [],
 				maxBackward: null,
@@ -5834,14 +5878,23 @@ var VueUI = (function(exports) {
 			this.refresh();
 		},
 		methods: {
-			refresh() {
+			async refresh() {
 				const iframe = window.frames.replay_iframe;
 				const win = iframe ? iframe.contentWindow : null;
 				if (!win) {
 					this.available = false;
 					return;
 				}
-				const result = computeTimeDiffs(collectResources(win));
+				const token = ++this.refreshToken;
+				const collected = collectResources(win);
+				const all = (collected.page ? [collected.page] : []).concat(collected.resources);
+				if (all.some((res) => res.needsLookup)) {
+					this.loading = true;
+					await fillTimings(all);
+					if (token !== this.refreshToken) return;
+					this.loading = false;
+				}
+				const result = computeTimeDiffs(collected);
 				this.available = !!result.page || result.resources.length > 0;
 				this.page = result.page;
 				this.resources = result.resources;
@@ -5884,17 +5937,21 @@ var VueUI = (function(exports) {
 	};
 	var _hoisted_12$1 = {
 		key: 1,
+		class: "timediff-empty"
+	};
+	var _hoisted_13$1 = {
+		key: 2,
 		class: "table table-sm table-hover timediff-table"
 	};
-	var _hoisted_13$1 = { scope: "col" };
 	var _hoisted_14$1 = { scope: "col" };
 	var _hoisted_15$1 = { scope: "col" };
 	var _hoisted_16$1 = { scope: "col" };
 	var _hoisted_17$1 = { scope: "col" };
-	var _hoisted_18$1 = { class: "timediff-ts" };
-	var _hoisted_19$1 = { class: "timediff-mime" };
-	var _hoisted_20$1 = { class: "timediff-url" };
-	var _hoisted_21$1 = ["href", "title"];
+	var _hoisted_18$1 = { scope: "col" };
+	var _hoisted_19$1 = { class: "timediff-ts" };
+	var _hoisted_20$1 = { class: "timediff-mime" };
+	var _hoisted_21$1 = { class: "timediff-url" };
+	var _hoisted_22$1 = ["href", "title"];
 	function _sfc_render$1(_ctx, _cache, $props, $setup, $data, $options) {
 		return openBlock(), createElementBlock("div", _hoisted_1$1, [
 			createBaseVNode("div", _hoisted_2$1, [
@@ -5913,37 +5970,37 @@ var VueUI = (function(exports) {
 				}, [..._cache[1] || (_cache[1] = [createBaseVNode("i", { class: "fas fa-sync-alt" }, null, -1)])], 8, _hoisted_10$1)
 			]),
 			_cache[15] || (_cache[15] = createTextVNode()),
-			!_ctx.available ? (openBlock(), createElementBlock("p", _hoisted_11$1, toDisplayString(_ctx.$_("Resource timestamps are not available for this page.")), 1)) : createCommentVNode("", true),
+			_ctx.loading ? (openBlock(), createElementBlock("p", _hoisted_11$1, toDisplayString(_ctx.$_("Loading...")), 1)) : !_ctx.available ? (openBlock(), createElementBlock("p", _hoisted_12$1, toDisplayString(_ctx.$_("Resource timestamps are not available for this page.")), 1)) : createCommentVNode("", true),
 			_cache[16] || (_cache[16] = createTextVNode()),
-			_ctx.available && _ctx.resources.length ? (openBlock(), createElementBlock("table", _hoisted_12$1, [
+			!_ctx.loading && _ctx.available && _ctx.resources.length ? (openBlock(), createElementBlock("table", _hoisted_13$1, [
 				createBaseVNode("thead", null, [createBaseVNode("tr", null, [
-					createBaseVNode("th", _hoisted_13$1, toDisplayString(_ctx.$_("Time difference")), 1),
+					createBaseVNode("th", _hoisted_14$1, toDisplayString(_ctx.$_("Time difference")), 1),
 					_cache[6] || (_cache[6] = createTextVNode()),
-					createBaseVNode("th", _hoisted_14$1, toDisplayString(_ctx.$_("Captured")), 1),
+					createBaseVNode("th", _hoisted_15$1, toDisplayString(_ctx.$_("Captured")), 1),
 					_cache[7] || (_cache[7] = createTextVNode()),
-					createBaseVNode("th", _hoisted_15$1, toDisplayString(_ctx.$_("Content-Type")), 1),
+					createBaseVNode("th", _hoisted_16$1, toDisplayString(_ctx.$_("Content-Type")), 1),
 					_cache[8] || (_cache[8] = createTextVNode()),
-					createBaseVNode("th", _hoisted_16$1, toDisplayString(_ctx.$_("Status")), 1),
+					createBaseVNode("th", _hoisted_17$1, toDisplayString(_ctx.$_("Status")), 1),
 					_cache[9] || (_cache[9] = createTextVNode()),
-					createBaseVNode("th", _hoisted_17$1, toDisplayString(_ctx.$_("Resource URL")), 1)
+					createBaseVNode("th", _hoisted_18$1, toDisplayString(_ctx.$_("Resource URL")), 1)
 				])]),
 				_cache[14] || (_cache[14] = createTextVNode()),
 				createBaseVNode("tbody", null, [(openBlock(true), createElementBlock(Fragment, null, renderList(_ctx.resources, (res) => {
 					return openBlock(), createElementBlock("tr", { key: res.replayUrl }, [
 						createBaseVNode("td", { class: normalizeClass(["timediff-diff", $options.diffClass(res.diff)]) }, toDisplayString(res.diff !== null ? $options.formatDiff(res.diff) : res.notArchived ? _ctx.$_("not archived") : _ctx.$_("unknown")), 3),
 						_cache[10] || (_cache[10] = createTextVNode()),
-						createBaseVNode("td", _hoisted_18$1, toDisplayString(res.timestamp ? $options.formatTimestamp(res.timestamp) : _ctx.$_("unknown")), 1),
+						createBaseVNode("td", _hoisted_19$1, toDisplayString(res.timestamp ? $options.formatTimestamp(res.timestamp) : _ctx.$_("unknown")), 1),
 						_cache[11] || (_cache[11] = createTextVNode()),
-						createBaseVNode("td", _hoisted_19$1, toDisplayString(res.mime || ""), 1),
+						createBaseVNode("td", _hoisted_20$1, toDisplayString(res.mime || ""), 1),
 						_cache[12] || (_cache[12] = createTextVNode()),
 						createBaseVNode("td", null, toDisplayString(res.status || ""), 1),
 						_cache[13] || (_cache[13] = createTextVNode()),
-						createBaseVNode("td", _hoisted_20$1, [createBaseVNode("a", {
+						createBaseVNode("td", _hoisted_21$1, [createBaseVNode("a", {
 							href: res.replayUrl,
 							target: "_blank",
 							rel: "noopener",
 							title: res.url
-						}, toDisplayString(res.url), 9, _hoisted_21$1)])
+						}, toDisplayString(res.url), 9, _hoisted_22$1)])
 					]);
 				}), 128))])
 			])) : createCommentVNode("", true)
