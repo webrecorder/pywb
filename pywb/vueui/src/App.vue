@@ -18,7 +18,7 @@
           <input
             id="theurl"
             type="text"
-            :value="config.url"
+            v-model="searchUrl"
             height="31"
             :aria-label="$_('Search for archival capture of URL')"
             :title="$_('Search for archival capture of URL')">
@@ -215,10 +215,19 @@ export default {
       },
       timelineHighlight: false,
       locales: [],
+      searchUrl: "",
     };
   },
   components: {Timeline, TimelineBreadcrumbs, CalendarYear, TimediffPanel},
   emits: ["show-snapshot", "data-set-and-render-completed"],
+  watch: {
+    "config.url": {
+      handler(url) {
+        this.searchUrl = url || "";
+      },
+      immediate: true,
+    },
+  },
   mounted: function() {
     // add empty unload event listener to make this page bfcache ineligible.
     // bfcache otherwises prevent the query template from reloading as expected
@@ -333,7 +342,7 @@ export default {
     },
     gotoUrl(event) {
       event.preventDefault();
-      const newUrl = document.querySelector("#theurl").value;
+      const newUrl = this.searchUrl;
       if (newUrl !== this.config.url) {
         const ts = this.config.timestamp === undefined ? "*" : this.config.timestamp;
         window.location.href = this.config.prefix + ts + (ts ? "/" : "") + newUrl;

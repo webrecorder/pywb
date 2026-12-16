@@ -1,4 +1,4 @@
-(function () { var __vite_css_injected_by_js__ = "\n.timeline {\n position: relative;\n display: flex;\n width: auto;\n height: 60px;\n margin: 5px;\n justify-content: left;\n}\n.timeline .id {\n display: inline-block;\n font-size: 30px;\n}\n.timeline .arrow {\n display: inline-block;\n width: 20px;\n font-size: 20px; /* font-size = width of arrow, as it UTF char */\n line-height: 60px;\n vertical-align: top;\n cursor: pointer;\n}\n.timeline .arrow.previous {\n}\n.timeline .arrow.next {\n}\n.timeline .arrow.disabled, .timeline .arrow.disabled:hover {\n /*color: lightgray;*/\n background-color: transparent;\n /*cursor: not-allowed;*/\n visibility: hidden;\n}\n.timeline .arrow:hover {\n background-color: antiquewhite;\n color: firebrick;\n}\n.timeline .scroll {\n position: relative;\n display: inline-block;\n width: 100%; /* */\n height: 100%;\n\n /* maker scrollable horizontally */\n overflow-x: scroll;\n overflow-y: hidden;\n white-space: nowrap;\n scroll-behavior: smooth;\n\n text-align: center;\n\n transition: background-color 500ms ease-in;\n}\n /* hide scroll bar */\n.timeline .scroll::-webkit-scrollbar {\n display: none;\n}\n /* highlight the scroll period: usually triggered from root app */\n.timeline .scroll.highlight {\n background-color: #fff7ce;\n}\n.timeline .scroll .periods {\n display: flex;\n justify-content: space-between;\n height: 100%;\n width: 100%;\n min-width: 600px;\n}\n.timeline .period {\n flex-grow: 1;\n position: relative;\n display: inline-block;\n height: 100%;\n /* line-height: 80px; /* use to center middle vertically */\n white-space: normal;\n vertical-align: top;\n text-align: center;\n background-color: transparent;\n\n transition: background-color 500ms ease-in-out;\n}\n /* 1st period period child el */\n.timeline .period:nth-child(1) {\n /*border-left: 1px solid white; !* has left border; all other periods have right border *!*/\n}\n.timeline .period:hover {\n background-color: #eeeeee;\n}\n.timeline .period.contains-current-snapshot, .timeline .period.contains-current-snapshot:hover {\n background-color: #f7def4;\n}\n\n /* empty period */\n.timeline .period.empty {\n color: #aaa;\n /*background-color: transparent;*/\n}\n /* highlighted period */\n.timeline .period.highlight {\n background-color: cyan;\n}\n.timeline .period .inner {\n display: block;\n position: absolute;\n bottom: 0;\n left: 0;\n width: 100%;\n height: 20px;\n background-color: white;\n border-top: 1px solid gray;\n white-space: nowrap;\n cursor: zoom-in;\n}\n.timeline .period .inner.has-single-snapshot {\n cursor: pointer;\n}\n.timeline .period.last-level .inner, .timeline .period.empty .inner {\n cursor: default;\n}\n.timeline .period .label {\n width: 100%;\n font-weight: bold;\n font-size: 14px;\n transition: background-color 500ms ease-in;\n}\n.timeline .period:hover .label {\n position: absolute;\n z-index: 20;\n background-color: lightgrey;\n}\n.timeline .period .histo {\n display: flex;\n position: absolute;\n top: 1px;\n left: 0;\n width: 100%;\n height: 39px;\n align-items: flex-end;\n justify-content: space-between;\n text-align: left;\n}\n.timeline .period .histo .line {\n position: relative;\n flex-grow: 1;\n display: inline-block;\n background-color: #a6cdf5;\n margin: 0;\n padding: 0;\n cursor: zoom-in;\n}\n.timeline .period .histo .line.has-single-snapshot {\n cursor: pointer;\n}\n\n /* Last level period histogram spaces things evenly */\n.timeline .period.last-level .histo {\n justify-content: space-around;\n}\n\n /* Last level period histogram lines do not grow, but are fixed width/margin */\n.timeline .period.last-level .histo .line {\n flex-grow: unset;\n width: 5px;\n margin-left: 2px;\n}\n\n /* update line color on hover*/\n.timeline .period .histo .line:hover {\n background-color: #f5a6eb;\n}\n.timeline .period .histo .line.contains-current-snapshot {\n background-color: red;\n}\n\n /* Period that contains ONE snapshot only will show snapshot info*/\n.timeline .period-tooltip {\n position: fixed;\n z-index: 100;\n /*left or right set programmatically*/\n display: block;\n background-color: white;\n border: 1px solid gray;\n padding: 2px;\n white-space: nowrap; /*no wrapping allowed*/\n}\n /*show on hover*/\n.timeline .period-tooltip.show {\n display: block;\n}\n\n\n.breadcrumbs {\n text-align: center;\n}\n.breadcrumbs .item {\n position: relative;\n display: inline;\n margin: 0 2px 0 0;\n font-size: inherit;\n}\n.breadcrumbs .count {\n /*vertical-align: middle;*/\n font-size: inherit;\n}\n.breadcrumbs .item .goto {\n display: inline-block;\n margin: 1px;\n padding: 1px;\n cursor: zoom-out;\n border-radius: 5px;\n background-color: #eeeeee;\n}\n.breadcrumbs .item .goto:hover {\n background-color: #a6cdf5;\n}\n.breadcrumbs .item .goto img {\n height: 15px;\n}\n.breadcrumbs .item.snapshot {\n display: block;\n}\n\n\n.calendar-month {\n position: relative;\n display: inline-block;\n padding: 5px;\n margin: 0;\n height: 260px;\n width: 220px;\n text-align: center;\n vertical-align: top;\n box-sizing: content-box;\n border-radius: 10px;\n}\n.calendar-month:hover {\n background-color: #F5F5F5;\n}\n.calendar-month.current {\n background-color: #fff7ce;\n}\n.calendar-month.contains-current-snapshot {\n border: solid 1px red;\n}\n.calendar-month > h3 {\n margin: 0;\n font-size: 16px;\n}\n.calendar-month > .empty {\n position: absolute;\n top: 45%;\n width: 100%;\n color: #454545;\n}\n.calendar-month .day {\n position: relative;\n display: inline-block;\n margin: 0;\n text-align: center;\n}\n.calendar-month .day.empty {\n color: #454545;\n}\n.calendar-month .day .count {\n display: none;\n position: absolute;\n bottom: 80%;\n left: 80%;\n line-height: 1; /* reset to normal */\n padding: 3px;\n border-radius: 10px;\n border-bottom-left-radius: 0;\n border: 1px solid gray;\n background-color: white;\n z-index: 30;\n white-space: nowrap;\n}\n.calendar-month .day:hover .count {\n display: block;\n}\n.calendar-month .day .size {\n position: absolute;\n box-sizing: border-box;\n background-color: rgba(166, 205, 245, .85);\n z-index: 10;\n}\n.calendar-month .day.contains-current-snapshot .size {\n background-color: rgba(255, 100, 100, .85);\n}\n.calendar-month .day .day-id {\n position: absolute;\n top: 0;\n left: 0;\n z-index: 11;\n\n display: inline-block;\n width: 100%;\n text-align: center;\n\n color: black;\n}\n.calendar-month .day .day-id.empty {\n color: #454545 !important;\n}\n.calendar-month .day:hover .size {\n border: 1px solid black;\n}\n.calendar-month .day:hover {\n cursor: zoom-in;\n}\n.calendar-month .day.empty:hover {\n cursor: not-allowed;\n}\n\n.timeline-linear[data-v-cd9252e7] {\n width: auto;\n padding: 5px;\n background-color: white;\n border: 1px solid gray;\n border-radius: 5px;\n z-index: 1100;\n}\n.timeline-linear .list[data-v-cd9252e7] {\n max-height: 80vh;\n min-height: 50px;\n overflow-x: hidden;\n overflow-y: auto;\n}\n.timeline-linear .title[data-v-cd9252e7] {\n border-bottom: 1px solid black;\n font-weight: bold;\n font-family: Arial, sans-serif;\n}\n.timeline-linear .link[data-v-cd9252e7] {\n text-decoration: underline;\n color: darkblue;\n}\n.timeline-linear .link[data-v-cd9252e7]:hover {\n color: lightseagreen;\n cursor: pointer;\n}\n.timeline-linear .current[data-v-cd9252e7] {\n background-color: deeppink;\n color: white;\n border-radius: 5px;\n}\n\n.pywb-tooltip[data-v-f5173de9] {\n position: fixed;\n top: 0;\n left: 0;\n z-index: 100;\n background-color: white;\n border: 1px solid grey;\n border-radius: 5px;\n}\n\n.full-view[data-v-f7e8c6b3] {\n display: flex;\n flex: 1;\n flex-wrap: wrap;\n z-index: 10;\n overflow-y: auto;\n width: 100%;\n background-color: white;\n padding-bottom: 1em;\n justify-content: center;\n}\n.full-view .months[data-v-f7e8c6b3] {\n display: flex;\n justify-content: center;\n flex-wrap: wrap;\n align-items: flex-start;\n}\n.full-view h2[data-v-f7e8c6b3] {\n margin: 10px 0;\n font-size: 20px;\n text-align: center;\n}\n.year-arrow[data-v-f7e8c6b3]:hover {\n cursor: pointer;\n}\n\n.timediff {\n padding: 0.5rem 1rem;\n font-size: 0.875rem;\n}\n.timediff-summary {\n display: flex;\n flex-wrap: wrap;\n align-items: center;\n margin-bottom: 0.5rem;\n}\n.timediff-table {\n margin-bottom: 0;\n}\n.timediff-table td.timediff-diff,\n .timediff-table td.timediff-ts,\n .timediff-table td.timediff-mime {\n white-space: nowrap;\n}\n.timediff-table td.timediff-url {\n word-break: break-all;\n}\n.timediff-before {\n color: #0e6e7e;\n}\n.timediff-after {\n color: #a4161a;\n}\n.timediff-unknown {\n color: #6c757d;\n font-style: italic;\n}\n\nbody {\n padding-top: 89px !important;\n}\n.app {\n font-family: Calibri, Arial, sans-serif;\n /*border-bottom: 1px solid lightcoral;*/\n width: 100%;\n}\n.app.expanded {\n /*height: 130px;*/\n max-height: calc(100vh - 90px);\n display: flex;\n flex-direction: column;\n}\n.full-view {\n /*position: fixed;*/\n /*top: 150px;*/\n left: 0;\n}\n.navbar {\n background-color: var(--navbar-background);\n color: var(--navbar-color);\n}\n.top-navbar {\n z-index: 90;\n padding: 2px 16px 0 16px;\n}\n.top-navbar span.navbar-toggler-icon {\n margin: .25rem !important;\n}\n#logo-img {\n max-height: 40px;\n}\n.title-nav {\n margin-top: 50px;\n z-index: 80;\n}\n#secondNavbar {\n height: 24px !important;\n}\n#navbarCollapse {\n justify-content: right;\n}\n#navbarCollapse ul#toggles {\n display: flex;\n align-content: center;\n}\n#navbarCollapse:not(.show) ul#toggles li:not(:first-child) {\n margin-left: .25rem;\n}\n#navbarCollapse.show {\n padding-bottom: 1em;\n}\n#navbarCollapse.show ul#toggles li {\n margin-top: 5px;\n}\n#navbarCollapse.show ul#toggles li {\n margin-left: 0px;\n}\n.iframe iframe {\n width: 100%;\n height: 80vh;\n}\n#searchdiv {\n height: 31px;\n}\n#theurl {\n width: 250px;\n}\n@media (min-width: 576px) {\n#theurl {\n width: 350px;\n}\n}\n@media (min-width: 768px) {\n#theurl {\n width: 500px;\n}\n}\n@media (min-width: 992px) {\n#theurl {\n width: 600px;\n}\n}\n@media (min-width: 1200px) {\n#theurl {\n width: 900px;\n}\n}\n#toggles {\n align-items: center;\n}\n.breadcrumb-row {\n display: flex;\n align-items: center;\n justify-content: center;\n}\ndiv.timeline-wrap div.card {\n margin-top: 55px;\n}\n#calendar-card {\n overflow-y: auto;\n max-height: 100%;\n}\ndiv.timeline-wrap div.card-body {\n display: flex;\n align-items: center;\n justify-content: center;\n}\ndiv.timeline-wrap div.card-body div.row {\n width: 100%;\n align-items: center;\n justify-content: center;\n}\n#calendar-card-body {\n padding: 0;\n}\n#timediff-card {\n overflow-y: auto;\n max-height: 100%;\n}\n#timediff-card-body {\n padding: 0;\n}\n.strong {\n font-weight: bold;\n}\n.hidden {\n color: var(--navbar-background);\n}\n/*$vite$:1*/"; /* SSR Support: Store raw CSS globally */ if (typeof globalThis !== 'undefined') { globalThis.__VITE_CSS_RAW__ = (globalThis.__VITE_CSS_RAW__ || '') + __vite_css_injected_by_js__; } /* DOM Injection Support */ if (typeof document !== 'undefined' && typeof globalThis !== 'undefined') { var executeInject = function (options) { var target = (options && options.target) || document.head; if (!target) return; executeInject.cache = executeInject.cache || []; for (var i = 0; i < executeInject.cache.length; i++) { if (executeInject.cache[i].target === target) { var els = executeInject.cache[i].elements; for (var j = 0; j < els.length; j++) target.appendChild(els[j]); return; } } var newElements = []; var observer = new MutationObserver(function () { }); var obsTarget = target.nodeType === 11 ? target : (document.documentElement || document); observer.observe(obsTarget, { childList: true, subtree: true }); try { (function (document_head) { (function(){try{if(typeof document<`u`){var e=document.createElement(`style`);e.appendChild(document.createTextNode(__vite_css_injected_by_js__)),document_head.appendChild(e)}}catch(e){console.error(`vite-plugin-css-injected-by-js`,e)}})(); })(target); } finally { var records = observer.takeRecords(); globalThis.__VITE_CSS_ELS__ = globalThis.__VITE_CSS_ELS__ || []; for (var i = 0; i < records.length; i++) { for (var j = 0; j < records[i].addedNodes.length; j++) { var node = records[i].addedNodes[j]; newElements.push(node); globalThis.__VITE_CSS_ELS__.push({ target: target, el: node }); } } observer.disconnect(); } executeInject.cache.push({ target: target, elements: newElements }); }; globalThis.__VITE_CSS_QUEUE__ = globalThis.__VITE_CSS_QUEUE__ || []; globalThis.__VITE_CSS_QUEUE__.push(executeInject); } })();
+(function () { var __vite_css_injected_by_js__ = "\n.timeline {\n position: relative;\n display: flex;\n width: auto;\n height: 60px;\n margin: 5px;\n justify-content: left;\n}\n.timeline .id {\n display: inline-block;\n font-size: 30px;\n}\n.timeline .arrow {\n display: inline-block;\n width: 20px;\n font-size: 20px; /* font-size = width of arrow, as it UTF char */\n line-height: 60px;\n vertical-align: top;\n cursor: pointer;\n}\n.timeline .arrow.previous {\n}\n.timeline .arrow.next {\n}\n.timeline .arrow.disabled, .timeline .arrow.disabled:hover {\n /*color: lightgray;*/\n background-color: transparent;\n /*cursor: not-allowed;*/\n visibility: hidden;\n}\n.timeline .arrow:hover {\n background-color: antiquewhite;\n color: firebrick;\n}\n.timeline .scroll {\n position: relative;\n display: inline-block;\n width: 100%; /* */\n height: 100%;\n\n /* maker scrollable horizontally */\n overflow-x: scroll;\n overflow-y: hidden;\n white-space: nowrap;\n scroll-behavior: smooth;\n\n text-align: center;\n\n transition: background-color 500ms ease-in;\n}\n /* hide scroll bar */\n.timeline .scroll::-webkit-scrollbar {\n display: none;\n}\n /* highlight the scroll period: usually triggered from root app */\n.timeline .scroll.highlight {\n background-color: #fff7ce;\n}\n.timeline .scroll .periods {\n display: flex;\n justify-content: space-between;\n height: 100%;\n width: 100%;\n min-width: 600px;\n}\n.timeline .period {\n flex-grow: 1;\n position: relative;\n display: inline-block;\n height: 100%;\n /* line-height: 80px; /* use to center middle vertically */\n white-space: normal;\n vertical-align: top;\n text-align: center;\n background-color: transparent;\n\n transition: background-color 500ms ease-in-out;\n}\n /* 1st period period child el */\n.timeline .period:nth-child(1) {\n /*border-left: 1px solid white; !* has left border; all other periods have right border *!*/\n}\n.timeline .period:hover {\n background-color: #eeeeee;\n}\n.timeline .period.contains-current-snapshot, .timeline .period.contains-current-snapshot:hover {\n background-color: #f7def4;\n}\n\n /* empty period */\n.timeline .period.empty {\n color: #aaa;\n /*background-color: transparent;*/\n}\n /* highlighted period */\n.timeline .period.highlight {\n background-color: cyan;\n}\n.timeline .period .inner {\n display: block;\n position: absolute;\n bottom: 0;\n left: 0;\n width: 100%;\n height: 20px;\n background-color: white;\n border-top: 1px solid gray;\n white-space: nowrap;\n cursor: zoom-in;\n}\n.timeline .period .inner.has-single-snapshot {\n cursor: pointer;\n}\n.timeline .period.last-level .inner, .timeline .period.empty .inner {\n cursor: default;\n}\n.timeline .period .label {\n width: 100%;\n font-weight: bold;\n font-size: 14px;\n transition: background-color 500ms ease-in;\n}\n.timeline .period:hover .label {\n position: absolute;\n z-index: 20;\n background-color: lightgrey;\n}\n.timeline .period .histo {\n display: flex;\n position: absolute;\n top: 1px;\n left: 0;\n width: 100%;\n height: 39px;\n align-items: flex-end;\n justify-content: space-between;\n text-align: left;\n}\n.timeline .period .histo .line {\n position: relative;\n flex-grow: 1;\n display: inline-block;\n background-color: #a6cdf5;\n margin: 0;\n padding: 0;\n cursor: zoom-in;\n}\n.timeline .period .histo .line.has-single-snapshot {\n cursor: pointer;\n}\n\n /* Last level period histogram spaces things evenly */\n.timeline .period.last-level .histo {\n justify-content: space-around;\n}\n\n /* Last level period histogram lines do not grow, but are fixed width/margin */\n.timeline .period.last-level .histo .line {\n flex-grow: unset;\n width: 5px;\n margin-left: 2px;\n}\n\n /* update line color on hover*/\n.timeline .period .histo .line:hover {\n background-color: #f5a6eb;\n}\n.timeline .period .histo .line.contains-current-snapshot {\n background-color: red;\n}\n\n /* Period that contains ONE snapshot only will show snapshot info*/\n.timeline .period-tooltip {\n position: fixed;\n z-index: 100;\n /*left or right set programmatically*/\n display: block;\n background-color: white;\n border: 1px solid gray;\n padding: 2px;\n white-space: nowrap; /*no wrapping allowed*/\n}\n /*show on hover*/\n.timeline .period-tooltip.show {\n display: block;\n}\n\n\n.breadcrumbs {\n text-align: center;\n}\n.breadcrumbs .item {\n position: relative;\n display: inline;\n margin: 0 2px 0 0;\n font-size: inherit;\n}\n.breadcrumbs .count {\n /*vertical-align: middle;*/\n font-size: inherit;\n}\n.breadcrumbs .item .goto {\n display: inline-block;\n margin: 1px;\n padding: 1px;\n cursor: zoom-out;\n border-radius: 5px;\n background-color: #eeeeee;\n}\n.breadcrumbs .item .goto:hover {\n background-color: #a6cdf5;\n}\n.breadcrumbs .item .goto img {\n height: 15px;\n}\n.breadcrumbs .item.snapshot {\n display: block;\n}\n\n\n.calendar-month {\n position: relative;\n display: inline-block;\n padding: 5px;\n margin: 0;\n height: 260px;\n width: 220px;\n text-align: center;\n vertical-align: top;\n box-sizing: content-box;\n border-radius: 10px;\n}\n.calendar-month:hover {\n background-color: #F5F5F5;\n}\n.calendar-month.current {\n background-color: #fff7ce;\n}\n.calendar-month.contains-current-snapshot {\n border: solid 1px red;\n}\n.calendar-month > h3 {\n margin: 0;\n font-size: 16px;\n}\n.calendar-month > .empty {\n position: absolute;\n top: 45%;\n width: 100%;\n color: #454545;\n}\n.calendar-month .day {\n position: relative;\n display: inline-block;\n margin: 0;\n text-align: center;\n}\n.calendar-month .day.empty {\n color: #454545;\n}\n.calendar-month .day .count {\n display: none;\n position: absolute;\n bottom: 80%;\n left: 80%;\n line-height: 1; /* reset to normal */\n padding: 3px;\n border-radius: 10px;\n border-bottom-left-radius: 0;\n border: 1px solid gray;\n background-color: white;\n z-index: 30;\n white-space: nowrap;\n}\n.calendar-month .day:hover .count {\n display: block;\n}\n.calendar-month .day .size {\n position: absolute;\n box-sizing: border-box;\n background-color: rgba(166, 205, 245, .85);\n z-index: 10;\n}\n.calendar-month .day.contains-current-snapshot .size {\n background-color: rgba(255, 100, 100, .85);\n}\n.calendar-month .day .day-id {\n position: absolute;\n top: 0;\n left: 0;\n z-index: 11;\n\n display: inline-block;\n width: 100%;\n text-align: center;\n\n color: black;\n}\n.calendar-month .day .day-id.empty {\n color: #454545 !important;\n}\n.calendar-month .day:hover .size {\n border: 1px solid black;\n}\n.calendar-month .day:hover {\n cursor: zoom-in;\n}\n.calendar-month .day.empty:hover {\n cursor: not-allowed;\n}\n\n.timeline-linear[data-v-cd9252e7] {\n width: auto;\n padding: 5px;\n background-color: white;\n border: 1px solid gray;\n border-radius: 5px;\n z-index: 1100;\n}\n.timeline-linear .list[data-v-cd9252e7] {\n max-height: 80vh;\n min-height: 50px;\n overflow-x: hidden;\n overflow-y: auto;\n}\n.timeline-linear .title[data-v-cd9252e7] {\n border-bottom: 1px solid black;\n font-weight: bold;\n font-family: Arial, sans-serif;\n}\n.timeline-linear .link[data-v-cd9252e7] {\n text-decoration: underline;\n color: darkblue;\n}\n.timeline-linear .link[data-v-cd9252e7]:hover {\n color: lightseagreen;\n cursor: pointer;\n}\n.timeline-linear .current[data-v-cd9252e7] {\n background-color: deeppink;\n color: white;\n border-radius: 5px;\n}\n\n.pywb-tooltip[data-v-67c5dd04] {\n position: fixed;\n top: 0;\n left: 0;\n z-index: 100;\n background-color: white;\n border: 1px solid grey;\n border-radius: 5px;\n}\n\n.full-view[data-v-f7e8c6b3] {\n display: flex;\n flex: 1;\n flex-wrap: wrap;\n z-index: 10;\n overflow-y: auto;\n width: 100%;\n background-color: white;\n padding-bottom: 1em;\n justify-content: center;\n}\n.full-view .months[data-v-f7e8c6b3] {\n display: flex;\n justify-content: center;\n flex-wrap: wrap;\n align-items: flex-start;\n}\n.full-view h2[data-v-f7e8c6b3] {\n margin: 10px 0;\n font-size: 20px;\n text-align: center;\n}\n.year-arrow[data-v-f7e8c6b3]:hover {\n cursor: pointer;\n}\n\n.timediff {\n padding: 0.5rem 1rem;\n font-size: 0.875rem;\n}\n.timediff-summary {\n display: flex;\n flex-wrap: wrap;\n align-items: center;\n margin-bottom: 0.5rem;\n}\n.timediff-table {\n margin-bottom: 0;\n}\n.timediff-table td.timediff-diff,\n .timediff-table td.timediff-ts,\n .timediff-table td.timediff-mime {\n white-space: nowrap;\n}\n.timediff-table td.timediff-url {\n word-break: break-all;\n}\n.timediff-before {\n color: #0e6e7e;\n}\n.timediff-after {\n color: #a4161a;\n}\n.timediff-unknown {\n color: #6c757d;\n font-style: italic;\n}\n\nbody {\n padding-top: 89px !important;\n}\n.app {\n font-family: Calibri, Arial, sans-serif;\n /*border-bottom: 1px solid lightcoral;*/\n width: 100%;\n}\n.app.expanded {\n /*height: 130px;*/\n max-height: calc(100vh - 90px);\n display: flex;\n flex-direction: column;\n}\n.full-view {\n /*position: fixed;*/\n /*top: 150px;*/\n left: 0;\n}\n.navbar {\n background-color: var(--navbar-background);\n color: var(--navbar-color);\n}\n.top-navbar {\n z-index: 90;\n padding: 2px 16px 0 16px;\n}\n.top-navbar span.navbar-toggler-icon {\n margin: .25rem !important;\n}\n#logo-img {\n max-height: 40px;\n}\n.title-nav {\n margin-top: 50px;\n z-index: 80;\n}\n#secondNavbar {\n height: 24px !important;\n}\n#navbarCollapse {\n justify-content: right;\n}\n#navbarCollapse ul#toggles {\n display: flex;\n align-content: center;\n}\n#navbarCollapse:not(.show) ul#toggles li:not(:first-child) {\n margin-left: .25rem;\n}\n#navbarCollapse.show {\n padding-bottom: 1em;\n}\n#navbarCollapse.show ul#toggles li {\n margin-top: 5px;\n}\n#navbarCollapse.show ul#toggles li {\n margin-left: 0px;\n}\n.iframe iframe {\n width: 100%;\n height: 80vh;\n}\n#searchdiv {\n height: 31px;\n}\n#theurl {\n width: 250px;\n}\n@media (min-width: 576px) {\n#theurl {\n width: 350px;\n}\n}\n@media (min-width: 768px) {\n#theurl {\n width: 500px;\n}\n}\n@media (min-width: 992px) {\n#theurl {\n width: 600px;\n}\n}\n@media (min-width: 1200px) {\n#theurl {\n width: 900px;\n}\n}\n#toggles {\n align-items: center;\n}\n.breadcrumb-row {\n display: flex;\n align-items: center;\n justify-content: center;\n}\ndiv.timeline-wrap div.card {\n margin-top: 55px;\n}\n#calendar-card {\n overflow-y: auto;\n max-height: 100%;\n}\ndiv.timeline-wrap div.card-body {\n display: flex;\n align-items: center;\n justify-content: center;\n}\ndiv.timeline-wrap div.card-body div.row {\n width: 100%;\n align-items: center;\n justify-content: center;\n}\n#calendar-card-body {\n padding: 0;\n}\n#timediff-card {\n overflow-y: auto;\n max-height: 100%;\n}\n#timediff-card-body {\n padding: 0;\n}\n.strong {\n font-weight: bold;\n}\n.hidden {\n color: var(--navbar-background);\n}\n/*$vite$:1*/"; /* SSR Support: Store raw CSS globally */ if (typeof globalThis !== 'undefined') { globalThis.__VITE_CSS_RAW__ = (globalThis.__VITE_CSS_RAW__ || '') + __vite_css_injected_by_js__; } /* DOM Injection Support */ if (typeof document !== 'undefined' && typeof globalThis !== 'undefined') { var executeInject = function (options) { var target = (options && options.target) || document.head; if (!target) return; executeInject.cache = executeInject.cache || []; for (var i = 0; i < executeInject.cache.length; i++) { if (executeInject.cache[i].target === target) { var els = executeInject.cache[i].elements; for (var j = 0; j < els.length; j++) target.appendChild(els[j]); return; } } var newElements = []; var observer = new MutationObserver(function () { }); var obsTarget = target.nodeType === 11 ? target : (document.documentElement || document); observer.observe(obsTarget, { childList: true, subtree: true }); try { (function (document_head) { (function(){try{if(typeof document<`u`){var e=document.createElement(`style`);e.appendChild(document.createTextNode(__vite_css_injected_by_js__)),document_head.appendChild(e)}}catch(e){console.error(`vite-plugin-css-injected-by-js`,e)}})(); })(target); } finally { var records = observer.takeRecords(); globalThis.__VITE_CSS_ELS__ = globalThis.__VITE_CSS_ELS__ || []; for (var i = 0; i < records.length; i++) { for (var j = 0; j < records[i].addedNodes.length; j++) { var node = records[i].addedNodes[j]; newElements.push(node); globalThis.__VITE_CSS_ELS__.push({ target: target, el: node }); } } observer.disconnect(); } executeInject.cache.push({ target: target, elements: newElements }); }; globalThis.__VITE_CSS_QUEUE__ = globalThis.__VITE_CSS_QUEUE__ || []; globalThis.__VITE_CSS_QUEUE__.push(executeInject); } })();
 var VueUI = (function(exports) {
 	Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 	// src/i18n.js
@@ -511,10 +511,18 @@ var VueUI = (function(exports) {
 	var isPlainObject = (val) => toTypeString(val) === "[object Object]";
 	var isIntegerKey = (key) => isString(key) && key !== "NaN" && key[0] !== "-" && "" + parseInt(key, 10) === key;
 	var isReservedProp = makeMap(",key,ref,ref_for,ref_key,onVnodeBeforeMount,onVnodeMounted,onVnodeBeforeUpdate,onVnodeUpdated,onVnodeBeforeUnmount,onVnodeUnmounted");
+	var STRING_CACHE_MAX_SIZE = 1e4;
 	var cacheStringFunction = (fn) => {
-		const cache = Object.create(null);
+		let cache = Object.create(null);
+		let size = 0;
 		return ((str) => {
-			return cache[str] || (cache[str] = fn(str));
+			const hit = cache[str];
+			if (hit !== void 0) return hit;
+			if (++size > STRING_CACHE_MAX_SIZE) {
+				cache = Object.create(null);
+				size = 1;
+			}
+			return cache[str] = fn(str);
 		});
 	};
 	var camelizeRE = /-\w/g;
@@ -585,8 +593,9 @@ var VueUI = (function(exports) {
 		}
 		return res.trim();
 	}
-	var specialBooleanAttrs = `itemscope,allowfullscreen,formnovalidate,ismap,nomodule,novalidate,playsinline,readonly`;
+	var specialBooleanAttrs = `itemscope,allowfullscreen,disablepictureinpicture,disableremoteplayback,formnovalidate,ismap,nomodule,novalidate,playsinline,readonly`;
 	var isSpecialBooleanAttr = makeMap(specialBooleanAttrs);
+	var isBooleanAttr = makeMap(specialBooleanAttrs + `,async,autofocus,autoplay,controls,default,defer,disabled,inert,loop,open,required,reversed,scoped,seamless,checked,muted,multiple,selected`);
 	function includeBooleanAttr(value) {
 		return !!value || value === "";
 	}
@@ -620,11 +629,11 @@ var VueUI = (function(exports) {
 		if (aValidType || bValidType) return aValidType && bValidType ? looseCompareCollections(a, b, seen) : false;
 		if (Object.keys(a).length !== Object.keys(b).length) return false;
 		for (const key in a) {
-			const aHasKey = a.hasOwnProperty(key);
-			const bHasKey = b.hasOwnProperty(key);
+			const aHasKey = hasOwn(a, key);
+			const bHasKey = hasOwn(b, key);
 			if (aHasKey && !bHasKey || !aHasKey && bHasKey || !looseEqual(a[key], b[key], seen)) return false;
 		}
-		return String(a) === String(b);
+		return toComparableString(a) === toComparableString(b);
 	}
 	function looseCompareNested(a, b, seen, compare) {
 		if (!seen) seen = [new Map(), new Map()];
@@ -655,6 +664,9 @@ var VueUI = (function(exports) {
 			return looseCompareNested(a, b, seen, looseCompareObjects);
 		}
 		return String(a) === String(b);
+	}
+	function toComparableString(value) {
+		return Object.getPrototypeOf(value) === null && value[Symbol.toPrimitive] == null && typeof value.toString !== "function" && typeof value.valueOf !== "function" ? toTypeString(value) : String(value);
 	}
 	var isRef$1 = (val) => {
 		return !!(val && val["__v_isRef"] === true);
@@ -1775,7 +1787,7 @@ var VueUI = (function(exports) {
 		} else getter = NOOP;
 		if (cb && deep) {
 			const baseGetter = getter;
-			const depth = deep === true ? Infinity : deep;
+			const depth = deep === true ? 1e400 : deep;
 			getter = () => traverse(baseGetter(), depth);
 		}
 		const scope = getCurrentScope();
@@ -1840,7 +1852,7 @@ var VueUI = (function(exports) {
 		watchHandle.stop = watchHandle;
 		return watchHandle;
 	}
-	function traverse(value, depth = Infinity, seen) {
+	function traverse(value, depth = 1e400, seen) {
 		if (depth <= 0 || !isObject(value) || value["__v_skip"]) return value;
 		seen = seen || new Map();
 		if ((seen.get(value) || 0) >= depth) return value;
@@ -1869,7 +1881,7 @@ var VueUI = (function(exports) {
 		if (isFunction(fn)) {
 			const res = callWithErrorHandling(fn, instance, type, args);
 			if (res && isPromise(res)) res.catch((err) => {
-				handleError(err, instance, type);
+				handleError(err, instance, type, void 0, true);
 			});
 			return res;
 		}
@@ -1879,7 +1891,7 @@ var VueUI = (function(exports) {
 			return values;
 		}
 	}
-	function handleError(err, instance, type, throwInDev = true) {
+	function handleError(err, instance, type, throwInDev = true, isAsyncError = false) {
 		const contextVNode = instance ? instance.vnode : null;
 		const { errorHandler, throwUnhandledErrorInProduction } = instance && instance.appContext.config || EMPTY_OBJ;
 		if (instance) {
@@ -1888,7 +1900,7 @@ var VueUI = (function(exports) {
 			const errorInfo = `https://vuejs.org/error-reference/#runtime-${type}`;
 			while (cur) {
 				const errorCapturedHooks = cur.ec;
-				if (errorCapturedHooks) {
+				if (errorCapturedHooks && !cur.isUnmounted && (!isAsyncError || cur.scope.active)) {
 					for (let i = 0; i < errorCapturedHooks.length; i++) if (errorCapturedHooks[i](err, exposedInstance, errorInfo) === false) return;
 				}
 				cur = cur.parent;
@@ -2014,7 +2026,7 @@ var VueUI = (function(exports) {
 			isFlushing = false;
 		}
 	}
-	var getId = (job) => job.id == null ? job.flags & 2 ? -1 : Infinity : job.id;
+	var getId = (job) => job.id == null ? job.flags & 2 ? -1 : 1e400 : job.id;
 	function flushJobs(seen) {
 		try {
 			for (flushIndex = 0; flushIndex < queue.length; flushIndex++) {
@@ -2092,18 +2104,35 @@ var VueUI = (function(exports) {
 		return vnode;
 	}
 	function invokeDirectiveHook(vnode, prevVNode, instance, name) {
-		const bindings = vnode.dirs;
+		let hookVNode = vnode;
+		if (name === "beforeMount") vnode._mount = vnode;
+		else if (name === "beforeUpdate") {
+			const mount = prevVNode && prevVNode._mount;
+			if (mount) {
+				mount._latest = vnode;
+				vnode._mount = mount;
+			}
+		} else if (name === "mounted") {
+			const latest = vnode._latest;
+			vnode._mount = vnode._latest = void 0;
+			if (latest) {
+				hookVNode = latest;
+				latest._mount = void 0;
+			}
+		}
+		const bindings = hookVNode.dirs;
 		const oldBindings = prevVNode && prevVNode.dirs;
 		for (let i = 0; i < bindings.length; i++) {
-			const binding = bindings[i];
+			let binding = bindings[i];
 			if (oldBindings) binding.oldValue = oldBindings[i].value;
+			else if (name === "mounted" && binding.oldValue !== void 0) binding = extend({}, binding, { oldValue: void 0 });
 			let hook = binding.dir[name];
 			if (hook) {
 				pauseTracking();
 				callWithAsyncErrorHandling(hook, instance, 8, [
 					vnode.el,
 					binding,
-					vnode,
+					hookVNode,
 					prevVNode
 				]);
 				resetTracking();
@@ -2238,8 +2267,14 @@ var VueUI = (function(exports) {
 			const subTree = vnode.component.subTree;
 			setTransitionHooks(isTeleport(subTree.type) ? getInnerChild$1(subTree) || subTree : subTree, hooks);
 		} else if (vnode.shapeFlag & 128) {
-			vnode.ssContent.transition = hooks.clone(vnode.ssContent);
-			vnode.ssFallback.transition = hooks.clone(vnode.ssFallback);
+			const suspense = vnode.suspense;
+			if (suspense) {
+				const branch = suspense.isHydrating ? suspense.pendingBranch : suspense.activeBranch;
+				if (branch) setTransitionHooks(branch, hooks.clone(branch));
+			} else {
+				vnode.ssContent.transition = hooks.clone(vnode.ssContent);
+				vnode.ssFallback.transition = hooks.clone(vnode.ssFallback);
+			}
 		} else {
 			vnode.transition = hooks;
 			if (vnode.type === Fragment && isArray(vnode.children)) {
@@ -2382,9 +2417,8 @@ var VueUI = (function(exports) {
 	}
 	function injectToKeepAliveRoot(hook, type, target, keepAliveRoot) {
 		const injected = injectHook(type, hook, keepAliveRoot, true);
-		onUnmounted(() => {
-			remove(keepAliveRoot[type], injected);
-		}, target);
+		const removal = injectHook("um", () => remove(keepAliveRoot[type], injected), target);
+		removal.flags = 16;
 	}
 	function injectHook(type, hook, target = currentInstance, prepend = false) {
 		if (target) {
@@ -3426,6 +3460,7 @@ var VueUI = (function(exports) {
 			if (dirs) invokeDirectiveHook(vnode, null, parentComponent, "beforeMount");
 			const needCallTransitionHooks = needTransition(parentSuspense, transition);
 			if (needCallTransitionHooks) transition.beforeEnter(el);
+			else if (transition && !transition.persisted) el[deferredEnterKey] = true;
 			hostInsert(el, container, anchor);
 			if ((vnodeHook = props && props.onVnodeMounted) || needCallTransitionHooks || dirs) queuePostRenderEffect(() => {
 				try {
@@ -3607,16 +3642,20 @@ var VueUI = (function(exports) {
 				} else {
 					let { next, bu, u, parent, vnode } = instance;
 					{
-						const nonHydratedAsyncRoot = locateNonHydratedAsyncRoot(instance);
-						if (nonHydratedAsyncRoot) {
+						const unresolvedAsyncRoot = locateUnresolvedAsyncRoot(instance);
+						if (unresolvedAsyncRoot) {
 							if (next) {
 								next.el = vnode.el;
 								updateComponentPreRender(instance, next, optimized);
 							}
-							nonHydratedAsyncRoot.asyncDep.then(() => {
-								queuePostRenderEffect(() => {
-									if (!instance.isUnmounted) update();
-								}, parentSuspense);
+							unresolvedAsyncRoot.asyncDep.then(() => {
+								const retry = () => {
+									if (instance.job.flags & 8) return;
+									if (parentSuspense && parentSuspense.pendingBranch) queuePostRenderEffect(retry, parentSuspense);
+									else update();
+								};
+								retry.flags = 48;
+								queuePostRenderEffect(retry, parentSuspense);
 							});
 							return;
 						}
@@ -3634,7 +3673,7 @@ var VueUI = (function(exports) {
 					const nextTree = renderComponentRoot(instance);
 					const prevTree = instance.subTree;
 					instance.subTree = nextTree;
-					patch(prevTree, nextTree, hostParentNode(prevTree.el), getNextHostNode(prevTree), instance, parentSuspense, namespace);
+					patch(prevTree, nextTree, hostParentNode(prevTree.el || resolveAsyncComponentPlaceholder(prevTree)), getNextHostNode(prevTree), instance, parentSuspense, namespace);
 					next.el = nextTree.el;
 					if (originNext === null) updateHOCHostEl(instance, nextTree.el);
 					if (u) queuePostRenderEffect(u, parentSuspense);
@@ -3847,10 +3886,7 @@ var VueUI = (function(exports) {
 				resetTracking();
 			}
 			if (cacheIndex != null && (!vnode.ctx || vnode.ctx === parentComponent)) parentComponent.renderCache[cacheIndex] = void 0;
-			if (shapeFlag & 256) {
-				parentComponent.ctx.deactivate(vnode);
-				return;
-			}
+			if (shapeFlag & 256 && parentComponent.ctx.deactivate(vnode)) return;
 			const shouldInvokeDirs = shapeFlag & 1 && dirs;
 			const shouldInvokeVnodeHook = !isAsyncWrapper(vnode);
 			let vnodeHook;
@@ -3919,14 +3955,16 @@ var VueUI = (function(exports) {
 			if (job) {
 				job.flags |= 8;
 				unmount(subTree, instance, parentSuspense, doRemove);
-			} else if (instance.vnode.el && subTree) {
+			} else if (subTree) {
 				subTree.transition = instance.vnode.transition;
 				unmount(subTree, instance, parentSuspense, doRemove);
 			}
 			if (um) queuePostRenderEffect(um, parentSuspense);
-			queuePostRenderEffect(() => {
+			const markUnmounted = () => {
 				instance.isUnmounted = true;
-			}, parentSuspense);
+			};
+			markUnmounted.flags = 16;
+			queuePostRenderEffect(markUnmounted, parentSuspense);
 		};
 		const unmountChildren = (children, parentComponent, parentSuspense, doRemove = false, optimized = false, start = 0) => {
 			for (let i = start; i < children.length; i++) unmount(children[i], parentComponent, parentSuspense, doRemove, optimized);
@@ -4037,11 +4075,11 @@ var VueUI = (function(exports) {
 		}
 		return result;
 	}
-	function locateNonHydratedAsyncRoot(instance) {
+	function locateUnresolvedAsyncRoot(instance) {
 		const subComponent = instance.subTree.component;
 		if (subComponent) {
 			if (subComponent.asyncDep && !subComponent.asyncResolved) return subComponent;
-			else return locateNonHydratedAsyncRoot(subComponent);
+			else return locateUnresolvedAsyncRoot(subComponent);
 		}
 	}
 	function invalidateMount(hooks) {
@@ -4051,9 +4089,12 @@ var VueUI = (function(exports) {
 		if (anchorVnode.placeholder) return anchorVnode.placeholder;
 		const instance = anchorVnode.component;
 		if (instance) return resolveAsyncComponentPlaceholder(instance.subTree);
+		const suspense = anchorVnode.suspense;
+		if (suspense && suspense.activeBranch) return resolveAsyncComponentPlaceholder(suspense.activeBranch);
 		return null;
 	}
 	var isSuspense = (type) => type.__isSuspense;
+	var deferredEnterKey = Symbol("_deferredEnter");
 	function queueEffectWithSuspense(fn, suspense) {
 		if (suspense && suspense.pendingBranch) {
 			if (isArray(fn)) suspense.effects.push(...fn);
@@ -4171,7 +4212,8 @@ var VueUI = (function(exports) {
 	}
 	function guardReactiveProps(props) {
 		if (!props) return null;
-		return isProxy(props) || isInternalObject(props) ? extend({}, props) : props;
+		if (isProxy(props)) return extend({}, props);
+		return isInternalObject(props) ? extend({}, props[rawAttrsKey] || props) : props;
 	}
 	function cloneVNode(vnode, extraProps, mergeRef = false, cloneTransition = false) {
 		const { props, ref, patchFlag, children, transition } = vnode;
@@ -4438,7 +4480,8 @@ var VueUI = (function(exports) {
 						setInSSRSetupState(false);
 					}
 				}).catch((e) => {
-					handleError(e, instance, 0);
+					handleError(e, instance, 0, void 0, true);
+					instance.ssrRender = (_, push) => push("<!---->");
 				});
 				else instance.asyncDep = setupResult;
 			} else handleSetupResult(instance, setupResult, isSSR);
@@ -4482,9 +4525,10 @@ var VueUI = (function(exports) {
 			}
 		}
 	}
+	var rawAttrsKey = Symbol();
 	var attrsProxyHandlers = { get(target, key) {
 		track(target, "get", "");
-		return target[key];
+		return key === rawAttrsKey ? target : target[key];
 	} };
 	function createSetupContext(instance) {
 		const expose = (exposed) => {
@@ -4518,7 +4562,7 @@ var VueUI = (function(exports) {
 	var computed = (getterOrOptions, debugOptions) => {
 		return computed$1(getterOrOptions, debugOptions, isInSSRComponentSetup);
 	};
-	var version = "3.5.44";
+	var version = "3.5.46";
 	// node_modules/@vue/runtime-dom/dist/runtime-dom.esm-bundler.js
 	var policy = void 0;
 	var tt = typeof window !== "undefined" && window.trustedTypes;
@@ -4826,6 +4870,69 @@ var VueUI = (function(exports) {
 		const camelKey = camelize(key);
 		return Array.isArray(props) ? props.some((prop) => camelize(prop) === camelKey) : Object.keys(props).some((prop) => camelize(prop) === camelKey);
 	}
+	var getModelAssigner = (vnode) => {
+		const fn = vnode.props["onUpdate:modelValue"] || false;
+		return isArray(fn) ? (value) => invokeArrayFns(fn, value) : fn;
+	};
+	function onCompositionStart(e) {
+		e.target.composing = true;
+	}
+	function onCompositionEnd(e) {
+		const target = e.target;
+		if (target.composing) {
+			target.composing = false;
+			target.dispatchEvent(new Event("input"));
+		}
+	}
+	var assignKey = Symbol("_assign");
+	var initialValueKey = Symbol("_initialValue");
+	function castValue(value, trim, number) {
+		if (trim) value = value.trim();
+		if (number) value = looseToNumber(value);
+		return value;
+	}
+	var vModelText = {
+		created(el, { modifiers: { lazy, trim, number } }, vnode) {
+			if (el.parentNode) {
+				if (el.type === "text") el[initialValueKey] = el.defaultValue.replace(/[\r\n]/g, "");
+				else if (el.type === "textarea") el[initialValueKey] = el.defaultValue.replace(/\r\n?/g, "\n");
+			}
+			el[assignKey] = getModelAssigner(vnode);
+			const castToNumber = number || vnode.props && vnode.props.type === "number";
+			addEventListener$1(el, lazy ? "change" : "input", (e) => {
+				if (e.target.composing) return;
+				el[assignKey](castValue(el.value, trim, castToNumber));
+			});
+			if (trim || castToNumber) addEventListener$1(el, "change", () => {
+				el.value = castValue(el.value, trim, castToNumber);
+			});
+			if (!lazy) {
+				addEventListener$1(el, "compositionstart", onCompositionStart);
+				addEventListener$1(el, "compositionend", onCompositionEnd);
+				addEventListener$1(el, "change", onCompositionEnd);
+			}
+		},
+		mounted(el, { value, modifiers: { trim, number } }) {
+			const newValue = value == null ? "" : value;
+			const initialValue = el[initialValueKey];
+			delete el[initialValueKey];
+			if (initialValue !== void 0 && (el.type === "text" || el.type === "textarea") && el.value !== initialValue) el[assignKey](castValue(el.value, trim, number));
+			else el.value = newValue;
+		},
+		beforeUpdate(el, { value, oldValue, modifiers: { lazy, trim, number } }, vnode) {
+			el[assignKey] = getModelAssigner(vnode);
+			if (el.composing) return;
+			const elValue = (number || el.type === "number") && !/^0\d/.test(el.value) ? looseToNumber(el.value) : el.value;
+			const newValue = value == null ? "" : value;
+			if (elValue === newValue) return;
+			const rootNode = el.getRootNode();
+			if ((rootNode instanceof Document || rootNode instanceof ShadowRoot) && rootNode.activeElement === el && el.type !== "range") {
+				if (lazy && value === oldValue) return;
+				if (trim && el.value.trim() === newValue) return;
+			}
+			el.value = newValue;
+		}
+	};
 	var systemModifiers = [
 		"ctrl",
 		"shift",
@@ -5401,7 +5508,7 @@ var VueUI = (function(exports) {
 	function _sfc_render$3(_ctx, _cache, $props, $setup, $data, $options) {
 		return openBlock(), createElementBlock("div", _hoisted_1$3, [renderSlot(_ctx.$slots, "default", {}, void 0, true)]);
 	}
-	var Tooltip_default = _plugin_vue_export_helper_default(_sfc_main$3, [["render", _sfc_render$3], ["__scopeId", "data-v-f5173de9"]]);
+	var Tooltip_default = _plugin_vue_export_helper_default(_sfc_main$3, [["render", _sfc_render$3], ["__scopeId", "data-v-67c5dd04"]]);
 	// src/components/CalendarYear.vue
 	var _sfc_main$2 = {
 		components: {
@@ -5863,7 +5970,8 @@ var VueUI = (function(exports) {
 					allLocales: {}
 				},
 				timelineHighlight: false,
-				locales: []
+				locales: [],
+				searchUrl: ""
 			};
 		},
 		components: {
@@ -5873,6 +5981,12 @@ var VueUI = (function(exports) {
 			TimediffPanel: TimediffPanel_default
 		},
 		emits: ["show-snapshot", "data-set-and-render-completed"],
+		watch: { "config.url": {
+			handler(url) {
+				this.searchUrl = url || "";
+			},
+			immediate: true
+		} },
 		mounted: function() {
 			addEventListener("unload", (event) => {});
 		},
@@ -5948,7 +6062,7 @@ var VueUI = (function(exports) {
 			},
 			gotoUrl(event) {
 				event.preventDefault();
-				const newUrl = document.querySelector("#theurl").value;
+				const newUrl = this.searchUrl;
 				if (newUrl !== this.config.url) {
 					const ts = this.config.timestamp === void 0 ? "*" : this.config.timestamp;
 					window.location.href = this.config.prefix + ts + (ts ? "/" : "") + newUrl;
@@ -6025,11 +6139,7 @@ var VueUI = (function(exports) {
 		class: "flex-grow-1 d-flex",
 		id: "searchdiv"
 	};
-	var _hoisted_6 = [
-		"value",
-		"aria-label",
-		"title"
-	];
+	var _hoisted_6 = ["aria-label", "title"];
 	var _hoisted_7 = ["aria-label"];
 	var _hoisted_8 = {
 		class: "collapse navbar-collapse ml-auto",
@@ -6133,20 +6243,20 @@ var VueUI = (function(exports) {
 					id: "logo-img",
 					alt: _ctx.$_("Logo")
 				}, null, 8, _hoisted_4)])),
-				_cache[19] || (_cache[19] = createTextVNode()),
+				_cache[20] || (_cache[20] = createTextVNode()),
 				createBaseVNode("div", _hoisted_5, [createBaseVNode("form", {
 					class: "form-inline my-2 my-md-0 mx-lg-auto",
 					role: "search",
-					onSubmit: _cache[0] || (_cache[0] = (...args) => $options.gotoUrl && $options.gotoUrl(...args))
-				}, [createBaseVNode("input", {
+					onSubmit: _cache[1] || (_cache[1] = (...args) => $options.gotoUrl && $options.gotoUrl(...args))
+				}, [withDirectives(createBaseVNode("input", {
 					id: "theurl",
 					type: "text",
-					value: _ctx.config.url,
+					"onUpdate:modelValue": _cache[0] || (_cache[0] = ($event) => _ctx.searchUrl = $event),
 					height: "31",
 					"aria-label": _ctx.$_("Search for archival capture of URL"),
 					title: _ctx.$_("Search for archival capture of URL")
-				}, null, 8, _hoisted_6)], 32)]),
-				_cache[20] || (_cache[20] = createTextVNode()),
+				}, null, 8, _hoisted_6), [[vModelText, _ctx.searchUrl]])], 32)]),
+				_cache[21] || (_cache[21] = createTextVNode()),
 				createBaseVNode("button", {
 					class: "navbar-toggler btn btn-sm",
 					id: "collapse-button",
@@ -6156,8 +6266,8 @@ var VueUI = (function(exports) {
 					"aria-controls": "navbarCollapse",
 					"aria-expanded": "false",
 					"aria-label": _ctx.$_("Toggle navigation")
-				}, [..._cache[7] || (_cache[7] = [createBaseVNode("span", { class: "navbar-toggler-icon" }, null, -1)])], 8, _hoisted_7),
-				_cache[21] || (_cache[21] = createTextVNode()),
+				}, [..._cache[8] || (_cache[8] = [createBaseVNode("span", { class: "navbar-toggler-icon" }, null, -1)])], 8, _hoisted_7),
+				_cache[22] || (_cache[22] = createTextVNode()),
 				createBaseVNode("div", _hoisted_8, [createBaseVNode("ul", _hoisted_9, [
 					createBaseVNode("li", _hoisted_10, [$options.previousSnapshot ? (openBlock(), createElementBlock("button", {
 						key: 0,
@@ -6167,12 +6277,12 @@ var VueUI = (function(exports) {
 							"btn-outline-dark": !$options.lightButtons
 						}]),
 						title: _ctx.$_("Previous capture"),
-						onClick: _cache[1] || (_cache[1] = (...args) => $options.gotoPreviousSnapshot && $options.gotoPreviousSnapshot(...args))
+						onClick: _cache[2] || (_cache[2] = (...args) => $options.gotoPreviousSnapshot && $options.gotoPreviousSnapshot(...args))
 					}, [createBaseVNode("i", {
 						class: "fas fa-arrow-left",
 						title: _ctx.$_("Previous capture")
 					}, null, 8, _hoisted_12)], 10, _hoisted_11)) : createCommentVNode("", true)]),
-					_cache[13] || (_cache[13] = createTextVNode()),
+					_cache[14] || (_cache[14] = createTextVNode()),
 					createBaseVNode("li", _hoisted_13, [$options.nextSnapshot ? (openBlock(), createElementBlock("button", {
 						key: 0,
 						class: normalizeClass(["btn btn-sm", {
@@ -6181,12 +6291,12 @@ var VueUI = (function(exports) {
 							"btn-outline-dark": !$options.lightButtons
 						}]),
 						title: _ctx.$_("Next capture"),
-						onClick: _cache[2] || (_cache[2] = (...args) => $options.gotoNextSnapshot && $options.gotoNextSnapshot(...args))
+						onClick: _cache[3] || (_cache[3] = (...args) => $options.gotoNextSnapshot && $options.gotoNextSnapshot(...args))
 					}, [createBaseVNode("i", {
 						class: "fas fa-arrow-right",
 						title: _ctx.$_("Next capture")
 					}, null, 8, _hoisted_15)], 10, _hoisted_14)) : createCommentVNode("", true)]),
-					_cache[14] || (_cache[14] = createTextVNode()),
+					_cache[15] || (_cache[15] = createTextVNode()),
 					createBaseVNode("li", _hoisted_16, [createBaseVNode("button", {
 						class: normalizeClass(["btn btn-sm", {
 							active: _ctx.showFullView,
@@ -6194,10 +6304,10 @@ var VueUI = (function(exports) {
 							"btn-outline-dark": !$options.lightButtons
 						}]),
 						"aria-pressed": _ctx.showFullView ? true : false,
-						onClick: _cache[3] || (_cache[3] = (...args) => $options.toggleFullView && $options.toggleFullView(...args)),
+						onClick: _cache[4] || (_cache[4] = (...args) => $options.toggleFullView && $options.toggleFullView(...args)),
 						title: _ctx.showFullView ? _ctx.$_("Hide calendar") : _ctx.$_("Show calendar")
-					}, [..._cache[8] || (_cache[8] = [createBaseVNode("i", { class: "far fa-calendar-alt" }, null, -1)])], 10, _hoisted_17)]),
-					_cache[15] || (_cache[15] = createTextVNode()),
+					}, [..._cache[9] || (_cache[9] = [createBaseVNode("i", { class: "far fa-calendar-alt" }, null, -1)])], 10, _hoisted_17)]),
+					_cache[16] || (_cache[16] = createTextVNode()),
 					createBaseVNode("li", _hoisted_18, [createBaseVNode("button", {
 						class: normalizeClass(["btn btn-sm", {
 							active: _ctx.showTimelineView,
@@ -6205,10 +6315,10 @@ var VueUI = (function(exports) {
 							"btn-outline-dark": !$options.lightButtons
 						}]),
 						"aria-pressed": _ctx.showTimelineView,
-						onClick: _cache[4] || (_cache[4] = (...args) => $options.toggleTimelineView && $options.toggleTimelineView(...args)),
+						onClick: _cache[5] || (_cache[5] = (...args) => $options.toggleTimelineView && $options.toggleTimelineView(...args)),
 						title: _ctx.showTimelineView ? _ctx.$_("Hide timeline") : _ctx.$_("Show timeline")
-					}, [..._cache[9] || (_cache[9] = [createBaseVNode("i", { class: "far fa-chart-bar" }, null, -1)])], 10, _hoisted_19)]),
-					_cache[16] || (_cache[16] = createTextVNode()),
+					}, [..._cache[10] || (_cache[10] = [createBaseVNode("i", { class: "far fa-chart-bar" }, null, -1)])], 10, _hoisted_19)]),
+					_cache[17] || (_cache[17] = createTextVNode()),
 					$options.timediffEnabled && $options.hasReplayFrame() ? (openBlock(), createElementBlock("li", _hoisted_20, [createBaseVNode("button", {
 						class: normalizeClass(["btn btn-sm", {
 							active: _ctx.showTimediffView,
@@ -6216,10 +6326,10 @@ var VueUI = (function(exports) {
 							"btn-outline-dark": !$options.lightButtons
 						}]),
 						"aria-pressed": _ctx.showTimediffView,
-						onClick: _cache[5] || (_cache[5] = (...args) => $options.toggleTimediffView && $options.toggleTimediffView(...args)),
+						onClick: _cache[6] || (_cache[6] = (...args) => $options.toggleTimediffView && $options.toggleTimediffView(...args)),
 						title: _ctx.showTimediffView ? _ctx.$_("Hide resource timestamps") : _ctx.$_("Show resource timestamps")
-					}, [..._cache[10] || (_cache[10] = [createBaseVNode("i", { class: "far fa-clock" }, null, -1)])], 10, _hoisted_21)])) : createCommentVNode("", true),
-					_cache[17] || (_cache[17] = createTextVNode()),
+					}, [..._cache[11] || (_cache[11] = [createBaseVNode("i", { class: "far fa-clock" }, null, -1)])], 10, _hoisted_21)])) : createCommentVNode("", true),
+					_cache[18] || (_cache[18] = createTextVNode()),
 					createBaseVNode("li", _hoisted_22, [$options.printingEnabled && $options.hasReplayFrame() ? (openBlock(), createElementBlock("button", {
 						key: 0,
 						class: normalizeClass(["btn btn-sm", {
@@ -6227,10 +6337,10 @@ var VueUI = (function(exports) {
 							"btn-outline-dark": !$options.lightButtons
 						}]),
 						"aria-pressed": $options.printReplayFrame,
-						onClick: _cache[6] || (_cache[6] = (...args) => $options.printReplayFrame && $options.printReplayFrame(...args)),
+						onClick: _cache[7] || (_cache[7] = (...args) => $options.printReplayFrame && $options.printReplayFrame(...args)),
 						title: _ctx.$_("Print")
-					}, [..._cache[11] || (_cache[11] = [createBaseVNode("i", { class: "fas fa-print" }, null, -1)])], 10, _hoisted_23)) : createCommentVNode("", true)]),
-					_cache[18] || (_cache[18] = createTextVNode()),
+					}, [..._cache[12] || (_cache[12] = [createBaseVNode("i", { class: "fas fa-print" }, null, -1)])], 10, _hoisted_23)) : createCommentVNode("", true)]),
+					_cache[19] || (_cache[19] = createTextVNode()),
 					$options.localesAreSet ? (openBlock(), createElementBlock("li", _hoisted_24, [
 						createBaseVNode("button", {
 							class: normalizeClass(["btn btn-sm dropdown-toggle", {
@@ -6247,7 +6357,7 @@ var VueUI = (function(exports) {
 							class: "fas fa-globe-africa",
 							title: _ctx.$_("Language:")
 						}, null, 8, _hoisted_26)], 10, _hoisted_25),
-						_cache[12] || (_cache[12] = createTextVNode()),
+						_cache[13] || (_cache[13] = createTextVNode()),
 						createBaseVNode("div", _hoisted_27, [(openBlock(true), createElementBlock(Fragment, null, renderList(_ctx.config.allLocales, (locPath, key) => {
 							return openBlock(), createElementBlock("a", {
 								class: "dropdown-item",
@@ -6258,28 +6368,28 @@ var VueUI = (function(exports) {
 					])) : createCommentVNode("", true)
 				])])
 			], 4),
-			_cache[25] || (_cache[25] = createTextVNode()),
+			_cache[26] || (_cache[26] = createTextVNode()),
 			createBaseVNode("nav", {
 				class: "navbar navbar-light justify-content-center title-nav fixed-top",
 				id: "second-navbar",
 				style: normalizeStyle($options.navbarStyle)
 			}, [
 				!_ctx.currentSnapshot ? (openBlock(), createElementBlock("span", _hoisted_29, "\u00A0")) : createCommentVNode("", true),
-				_cache[23] || (_cache[23] = createTextVNode()),
+				_cache[24] || (_cache[24] = createTextVNode()),
 				_ctx.currentSnapshot ? (openBlock(), createElementBlock("span", _hoisted_30, [
 					createBaseVNode("span", _hoisted_31, [createTextVNode(toDisplayString(_ctx.$_("Current Capture")) + ": \n          ", 1), _ctx.config.title ? (openBlock(), createElementBlock("span", _hoisted_32, toDisplayString(_ctx.config.title), 1)) : createCommentVNode("", true)]),
-					_cache[22] || (_cache[22] = createTextVNode()),
+					_cache[23] || (_cache[23] = createTextVNode()),
 					_ctx.config.title ? (openBlock(), createElementBlock("span", _hoisted_33, "|")) : createCommentVNode("", true),
 					createTextVNode(" " + toDisplayString(_ctx.currentSnapshot.getTimeDateFormatted()), 1)
 				])) : createCommentVNode("", true)
 			], 4),
-			_cache[26] || (_cache[26] = createTextVNode()),
+			_cache[27] || (_cache[27] = createTextVNode()),
 			createBaseVNode("div", _hoisted_34, [_ctx.currentPeriod && _ctx.showTimelineView ? (openBlock(), createElementBlock("div", _hoisted_35, [createBaseVNode("div", _hoisted_36, [
 				createBaseVNode("div", _hoisted_37, [createVNode(_component_TimelineBreadcrumbs, {
 					period: _ctx.currentPeriod,
 					onGotoPeriod: $options.gotoPeriod
 				}, null, 8, ["period", "onGotoPeriod"])]),
-				_cache[24] || (_cache[24] = createTextVNode()),
+				_cache[25] || (_cache[25] = createTextVNode()),
 				createBaseVNode("div", _hoisted_38, [createVNode(_component_Timeline, {
 					period: _ctx.currentPeriod,
 					highlight: _ctx.timelineHighlight,
@@ -6294,7 +6404,7 @@ var VueUI = (function(exports) {
 					"onGotoPeriod"
 				])])
 			])])) : createCommentVNode("", true)]),
-			_cache[27] || (_cache[27] = createTextVNode()),
+			_cache[28] || (_cache[28] = createTextVNode()),
 			_ctx.currentPeriod && _ctx.showFullView && _ctx.currentPeriod.children.length ? (openBlock(), createElementBlock("div", _hoisted_39, [createBaseVNode("div", _hoisted_40, [createVNode(_component_CalendarYear, {
 				period: _ctx.currentPeriod,
 				"current-snapshot": _ctx.currentSnapshot,
@@ -6304,7 +6414,7 @@ var VueUI = (function(exports) {
 				"current-snapshot",
 				"onGotoPeriod"
 			])])])) : createCommentVNode("", true),
-			_cache[28] || (_cache[28] = createTextVNode()),
+			_cache[29] || (_cache[29] = createTextVNode()),
 			$options.timediffEnabled && _ctx.showTimediffView ? (openBlock(), createElementBlock("div", _hoisted_41, [createBaseVNode("div", _hoisted_42, [(openBlock(), createBlock(_component_TimediffPanel, { key: $options.timediffKey }))])])) : createCommentVNode("", true)
 		], 2);
 	}
