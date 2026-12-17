@@ -595,7 +595,7 @@ var VueUI = (function(exports) {
 	}
 	var specialBooleanAttrs = `itemscope,allowfullscreen,disablepictureinpicture,disableremoteplayback,formnovalidate,ismap,nomodule,novalidate,playsinline,readonly`;
 	var isSpecialBooleanAttr = makeMap(specialBooleanAttrs);
-	var isBooleanAttr = makeMap(specialBooleanAttrs + `,async,autofocus,autoplay,controls,default,defer,disabled,inert,loop,open,required,reversed,scoped,seamless,checked,muted,multiple,selected`);
+	var isBooleanAttr = makeMap(specialBooleanAttrs + `,async,autofocus,autoplay,controls,default,defer,disabled,inert,loop,open,required,reversed,scoped,seamless,checked,muted,multiple,selected,webkitdirectory`);
 	function includeBooleanAttr(value) {
 		return !!value || value === "";
 	}
@@ -798,6 +798,12 @@ var VueUI = (function(exports) {
 	};
 	function getCurrentScope() {
 		return activeEffectScope;
+	}
+	function onScopeDispose(fn, failSilently = false) {
+		if (activeEffectScope) {
+			if (activeEffectScope.active) activeEffectScope.cleanups.push(fn);
+			else fn();
+		}
 	}
 	var activeSub;
 	var pausedQueueEffects = new WeakSet();
@@ -1176,21 +1182,23 @@ var VueUI = (function(exports) {
 		track(arr = toRaw(arr), "iterate", ARRAY_ITERATE_KEY);
 		return arr;
 	}
-	function toWrapped(target, item) {
-		if (isReadonly(target)) return isReactive(target) ? toReadonly(toReactive(item)) : toReadonly(item);
-		return toReactive(item);
+	var toReadonlyReactive = (item) => toReadonly(toReactive(item));
+	function getWrapper(target) {
+		if (isReadonly(target)) return isReactive(target) ? toReadonlyReactive : toReadonly;
+		return toReactive;
 	}
 	var arrayInstrumentations = {
 		__proto__: null,
 		[Symbol.iterator]() {
-			return iterator(this, Symbol.iterator, (item) => toWrapped(this, item));
+			return iterator(this, Symbol.iterator, getWrapper(this));
 		},
 		concat(...args) {
 			return reactiveReadArray(this).concat(...args.map((x) => isArray(x) ? reactiveReadArray(x) : x));
 		},
 		entries() {
+			const wrap = getWrapper(this);
 			return iterator(this, "entries", (value) => {
-				value[1] = toWrapped(this, value[1]);
+				value[1] = wrap(value[1]);
 				return value;
 			});
 		},
@@ -1198,16 +1206,16 @@ var VueUI = (function(exports) {
 			return apply(this, "every", fn, thisArg, void 0, arguments);
 		},
 		filter(fn, thisArg) {
-			return apply(this, "filter", fn, thisArg, (v) => v.map((item) => toWrapped(this, item)), arguments);
+			return apply(this, "filter", fn, thisArg, (v) => v.map(getWrapper(this)), arguments);
 		},
 		find(fn, thisArg) {
-			return apply(this, "find", fn, thisArg, (item) => toWrapped(this, item), arguments);
+			return apply(this, "find", fn, thisArg, (item) => getWrapper(this)(item), arguments);
 		},
 		findIndex(fn, thisArg) {
 			return apply(this, "findIndex", fn, thisArg, void 0, arguments);
 		},
 		findLast(fn, thisArg) {
-			return apply(this, "findLast", fn, thisArg, (item) => toWrapped(this, item), arguments);
+			return apply(this, "findLast", fn, thisArg, (item) => getWrapper(this)(item), arguments);
 		},
 		findLastIndex(fn, thisArg) {
 			return apply(this, "findLastIndex", fn, thisArg, void 0, arguments);
@@ -1264,7 +1272,7 @@ var VueUI = (function(exports) {
 			return noTracking(this, "unshift", args);
 		},
 		values() {
-			return iterator(this, "values", (item) => toWrapped(this, item));
+			return iterator(this, "values", getWrapper(this));
 		}
 	};
 	function iterator(self, method, wrapValue) {
@@ -1307,10 +1315,12 @@ var VueUI = (function(exports) {
 		}
 		let wrappedFn = fn;
 		if (arr !== self) {
-			if (needsWrap) wrappedFn = function(item, index) {
-				return fn.call(this, toWrapped(self, item), index, self);
-			};
-			else if (fn.length > 2) wrappedFn = function(item, index) {
+			if (needsWrap) {
+				const wrap = getWrapper(self);
+				wrappedFn = function(item, index) {
+					return fn.call(this, wrap(item), index, self);
+				};
+			} else if (fn.length > 2) wrappedFn = function(item, index) {
 				return fn.call(this, item, index, self);
 			};
 		}
@@ -1324,20 +1334,21 @@ var VueUI = (function(exports) {
 		let wrapInitialAccumulator = false;
 		if (arr !== self) {
 			if (needsWrap) {
+				const wrap = getWrapper(self);
 				wrapInitialAccumulator = args.length === 0;
 				wrappedFn = function(acc, item, index) {
 					if (wrapInitialAccumulator) {
 						wrapInitialAccumulator = false;
-						acc = toWrapped(self, acc);
+						acc = wrap(acc);
 					}
-					return fn.call(this, acc, toWrapped(self, item), index, self);
+					return fn.call(this, acc, wrap(item), index, self);
 				};
 			} else if (fn.length > 3) wrappedFn = function(acc, item, index) {
 				return fn.call(this, acc, item, index, self);
 			};
 		}
 		const result = arr[method](wrappedFn, ...args);
-		return wrapInitialAccumulator ? toWrapped(self, result) : result;
+		return wrapInitialAccumulator ? getWrapper(self)(result) : result;
 	}
 	function searchProxy(self, method, args) {
 		const arr = toRaw(self);
@@ -1739,7 +1750,7 @@ var VueUI = (function(exports) {
 		}
 	}
 	function watch$1(source, cb, options = EMPTY_OBJ) {
-		const { immediate, deep, once, scheduler, augmentJob, call } = options;
+		const { immediate, deep, once, scheduler, augmentJob, call, onStop } = options;
 		const reactiveGetter = (source2) => {
 			if (deep) return source2;
 			if (isShallow(source2) || deep === false || deep === 0) return traverse(source2, 1);
@@ -1788,16 +1799,18 @@ var VueUI = (function(exports) {
 		if (cb && deep) {
 			const baseGetter = getter;
 			const depth = deep === true ? 1e400 : deep;
-			getter = () => traverse(baseGetter(), depth);
+			getter = () => traverse(baseGetter(), isMultiSource ? depth + 1 : depth);
 		}
 		const scope = getCurrentScope();
 		const watchHandle = () => {
 			effect.stop();
 			if (scope && scope.active) remove(scope.effects, effect);
 		};
+		let onceCallbackInvoked = false;
 		if (once && cb) {
 			const _cb = cb;
 			cb = (...args) => {
+				onceCallbackInvoked = true;
 				try {
 					return _cb(...args);
 				} finally {
@@ -1807,7 +1820,7 @@ var VueUI = (function(exports) {
 		}
 		let oldValue = isMultiSource ? new Array(source.length).fill(INITIAL_WATCHER_VALUE) : INITIAL_WATCHER_VALUE;
 		const job = (immediateFirstRun) => {
-			if (!(effect.flags & 1) || !effect.dirty && !immediateFirstRun) return;
+			if (onceCallbackInvoked || !(effect.flags & 1) || !effect.dirty && !immediateFirstRun) return;
 			if (cb) {
 				const newValue = effect.run();
 				if (immediateFirstRun || deep || forceTrigger || (isMultiSource ? newValue.some((v, i) => hasChanged(v, oldValue[i])) : hasChanged(newValue, oldValue))) {
@@ -1842,6 +1855,10 @@ var VueUI = (function(exports) {
 				cleanupMap.delete(effect);
 			}
 		};
+		if (onStop) effect.onStop = () => {
+			cleanup();
+			onStop();
+		};
 		if (cb) {
 			if (immediate) job(true);
 			else oldValue = effect.run();
@@ -1859,13 +1876,22 @@ var VueUI = (function(exports) {
 		seen.set(value, depth);
 		depth--;
 		if (isRef(value)) traverse(value.value, depth, seen);
-		else if (isArray(value)) for (let i = 0; i < value.length; i++) traverse(value[i], depth, seen);
-		else if (isSet(value) || isMap(value)) value.forEach((v) => {
+		else if (isArray(value)) {
+			if (isReactive(value) && !isReadonly(value) && !isShallow(value)) {
+				const raw = toRaw(value);
+				track(raw, "iterate", ARRAY_ITERATE_KEY);
+				for (let i = 0; i < raw.length; i++) {
+					const item = raw[i];
+					traverse(isRef(item) ? item : toReactive(item), depth, seen);
+				}
+			} else for (let i = 0; i < value.length; i++) traverse(value[i], depth, seen);
+		} else if (isSet(value) || isMap(value)) value.forEach((v) => {
 			traverse(v, depth, seen);
 		});
 		else if (isPlainObject(value)) {
 			for (const key in value) traverse(value[key], depth, seen);
-			for (const key of Object.getOwnPropertySymbols(value)) if (Object.prototype.propertyIsEnumerable.call(value, key)) traverse(value[key], depth, seen);
+			const raw = toRaw(value);
+			for (const key of Object.getOwnPropertySymbols(raw)) if (Object.prototype.propertyIsEnumerable.call(raw, key)) traverse(value[key], depth, seen);
 		}
 		return value;
 	}
@@ -2157,11 +2183,7 @@ var VueUI = (function(exports) {
 	}
 	var ssrContextKey = Symbol.for("v-scx");
 	var useSSRContext = () => {
-		{
-			const ctx = inject(ssrContextKey);
-			if (!ctx) {}
-			return ctx;
-		}
+		return inject(ssrContextKey);
 	};
 	function watch(source, cb, options) {
 		return doWatch(source, cb, options);
@@ -2183,7 +2205,18 @@ var VueUI = (function(exports) {
 				return watchStopHandle;
 			}
 		}
-		const instance = currentInstance;
+		let instance = currentInstance;
+		let watcherJob;
+		if (instance && getCurrentScope() !== instance.scope) {
+			if (instance.scope.active) {
+				const ownerScope = instance.scope.run(() => new EffectScope());
+				ownerScope.run(() => onScopeDispose(() => Promise.resolve().then(() => {
+					instance = null;
+					if (watcherJob) watcherJob.i = null;
+				})));
+				baseWatchOptions.onStop = () => ownerScope.stop();
+			} else instance = null;
+		}
 		baseWatchOptions.call = (fn, type, args) => callWithAsyncErrorHandling(fn, instance, type, args);
 		let isPre = false;
 		if (flush === "post") baseWatchOptions.scheduler = (job) => {
@@ -2198,6 +2231,7 @@ var VueUI = (function(exports) {
 			};
 		}
 		baseWatchOptions.augmentJob = (job) => {
+			watcherJob = job;
 			if (cb) job.flags |= 4;
 			if (isPre) {
 				job.flags |= 2;
@@ -4562,7 +4596,7 @@ var VueUI = (function(exports) {
 	var computed = (getterOrOptions, debugOptions) => {
 		return computed$1(getterOrOptions, debugOptions, isInSSRComponentSetup);
 	};
-	var version = "3.5.46";
+	var version = "3.5.47";
 	// node_modules/@vue/runtime-dom/dist/runtime-dom.esm-bundler.js
 	var policy = void 0;
 	var tt = typeof window !== "undefined" && window.trustedTypes;
@@ -4976,11 +5010,17 @@ var VueUI = (function(exports) {
 	var withKeys = (fn, modifiers) => {
 		const cache = fn._withKeys || (fn._withKeys = {});
 		const cacheKey = modifiers.join(".");
-		return cache[cacheKey] || (cache[cacheKey] = ((event) => {
-			if (!("key" in event)) return;
+		const cached = cache[cacheKey];
+		if (cached) return cached;
+		const hasButtonModifier = modifiers.some((m) => m === "left" || m === "right");
+		return cache[cacheKey] = ((event) => {
+			if (!("key" in event)) {
+				if (hasButtonModifier) return fn(event);
+				return;
+			}
 			const eventKey = hyphenate(event.key);
 			if (modifiers.some((k) => k === eventKey || keyNames[k] === eventKey)) return fn(event);
-		}));
+		});
 	};
 	var rendererOptions = extend({ patchProp }, nodeOps);
 	var renderer;
