@@ -373,7 +373,8 @@ class HTMLRewriterMixin(StreamingRewriter):
                 attr_value = self._rewrite_url(attr_value, rw_mod)
 
             # special case: srcset list
-            elif attr_name == 'srcset':
+            # (also <link rel=preload as=image imagesrcset=...>, used by Next.js)
+            elif attr_name == 'srcset' or (tag == 'link' and attr_name == 'imagesrcset'):
                 rw_mod = handler.get(attr_name, '')
                 attr_value = self._rewrite_srcset(attr_value, rw_mod)
 

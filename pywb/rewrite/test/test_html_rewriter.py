@@ -202,6 +202,10 @@ r"""
 >>> parse('<img srcset="">')
 <img srcset="">
 
+# link preload imagesrcset (Next.js)
+>>> parse('<link rel="preload" as="image" imagesrcset="/_next/image?url=%2Fa.png&w=1920 1x, /_next/image?url=%2Fa.png&w=3840 2x"/>')
+<link rel="preload" as="image" imagesrcset="/web/20131226101010/http://example.com/_next/image?url=%2Fa.png&w=1920 1x, /web/20131226101010/http://example.com/_next/image?url=%2Fa.png&w=3840 2x"/>
+
 # Script tag
 >>> parse('<script>window.location = "http://example.com/a/b/c.html"</script>')
 <script>window.WB_wombat_location = "/web/20131226101010/http://example.com/a/b/c.html"</script>
