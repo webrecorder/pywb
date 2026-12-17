@@ -309,6 +309,14 @@ r"""
 >>> parse('<style>@import url(styles.css)')
 <style>@import url(styles.css)</style>
 
+# Script split across several chunks
+>>> parse_chunks('<script>', 'a = "http://example.com/";', '</script>')
+<script>a = "/web/20131226101010/http://example.com/";</script>
+
+# Unterminated script split across several chunks
+>>> parse_chunks('<script>', 'a = "http://example.com/";', 'b = 1;')
+<script>a = "/web/20131226101010/http://example.com/";b = 1;</script>
+
 # Head Insertion
 >>> parse('<html><head><script src="/other.js"></script></head><body>Test</body></html>', head_insert = '<script src="cool.js"></script>')
 <html><head><script src="cool.js"></script><script src="/web/20131226101010js_/http://example.com/other.js"></script></head><body>Test</body></html>
@@ -507,6 +515,11 @@ def parse(data, head_insert=None, urlrewriter=urlrewriter, parse_comments=False,
 
     result = parser.rewrite(data) + parser.close()
 
+    print(result)
+
+def parse_chunks(*chunks):
+    parser = HTMLRewriter(urlrewriter, url=ORIGINAL_URL)
+    result = ''.join(parser.rewrite(chunk) for chunk in chunks) + parser.close()
     print(result)
 
 if __name__ == "__main__":
