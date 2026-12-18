@@ -226,6 +226,13 @@ r"""
 >>> parse('<script type="application/json">{"embed top test": "http://example.com/a/b/c.html"}</script>')
 <script type="application/json">{"embed top test": "http://example.com/a/b/c.html"}</script>
 
+# Next.js flight data is data, not code: must not be rewritten (T row length prefix)
+>>> parse('<script>self.__next_f.push([1,"5:T9,this.top"])</script>')
+<script>self.__next_f.push([1,"5:T9,this.top"])</script>
+
+>>> parse('<script>(self.__next_f=self.__next_f||[]).push([0])</script>')
+<script>(self.__next_f=self.__next_f||[]).push([0])</script>
+
 # Script tag with super relative src
 >>> parse('<script src="js/fun.js"></script>')
 <script __wb_orig_src="js/fun.js" src="/web/20131226101010js_/http://example.com/some/path/js/fun.js"></script>
