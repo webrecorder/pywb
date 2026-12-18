@@ -168,6 +168,11 @@ class HTMLRewriterMixin(StreamingRewriter):
     # ===========================
     ADD_WINDOW = re.compile('(?<![.])(WB_wombat_)')
 
+    # Next.js App Router flight data: self.__next_f.push([1, "..."])
+    # The payload is data, not code. Rewriting inside it changes the byte
+    # length of length-prefixed rows (T rows), which corrupts the stream.
+    NEXT_FLIGHT_SCRIPT = re.compile(r'\s*\(?\s*self\.__next_f\b')
+
     SRCSET_REGEX = re.compile(r'\s*(\S*\s+[\d\.]+[wx]),|(?:\s*,(?:\s+|(?=https?:)))')
 
     def _rewrite_srcset(self, value, mod=''):
@@ -572,7 +577,8 @@ class HTMLRewriterMixin(StreamingRewriter):
             return
 
         if self._wb_parse_context == 'script':
-            data = self._rewrite_script(data)
+            if not self.NEXT_FLIGHT_SCRIPT.match(data):
+                data = self._rewrite_script(data)
         elif self._wb_parse_context == 'style':
             data = self._rewrite_css(data)
 
