@@ -276,7 +276,7 @@ class MethodQueryCanonicalizer(object):
             try:
                 query = self.json_parse(query)
             except Exception as e:
-                sys.stderr.write("Ignoring query, error parsing as json: " + query.decode("utf-8") + "\n")
+                sys.stderr.write("Ignoring query, error parsing as json: " + query.decode("utf-8", "replace") + "\n")
                 query = ''
 
         elif mime.startswith('text/plain'):
