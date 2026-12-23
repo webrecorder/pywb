@@ -27,6 +27,9 @@ For example, to change to ``cdx_api_endpoint: -index`` to use ``/<coll>-index`` 
 
 To disable CDXJ access altogether, set ``cdx_api_endpoint: ''`` 
 
+If there are no captures, the response is empty, with status ``200``. If a remote CDX index of the collection
+could not be reached or returned a server error, and no other index has any captures, the status is ``503``.
+
 
 API Reference
 -------------

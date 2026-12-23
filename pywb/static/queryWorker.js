@@ -41,6 +41,9 @@ function defaultErrorCatcher(error) {
  * @param {Response} response
  */
 function consumeResponseBodyAsStream(response) {
+  if (!response.ok) {
+    throw new Error('CDX query failed: ' + response.status);
+  }
   var reader = response.body.getReader();
   reader
     .read()

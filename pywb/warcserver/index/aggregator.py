@@ -11,7 +11,7 @@ from heapq import merge
 from collections import deque
 from itertools import chain
 
-from pywb.utils.wbexception import NotFoundException, WbException
+from pywb.utils.wbexception import IndexUnavailableException, NotFoundException, WbException
 from pywb.utils.format import ParamFormatter, res_template
 
 from pywb.warcserver.index.indexsource import FileIndexSource, RedisIndexSource
@@ -65,6 +65,9 @@ class BaseAggregator(object):
             #print('Not found in ' + name)
             cdx_iter = iter([])
             err_list = [(name, repr(wbe))]
+            if isinstance(wbe, IndexUnavailableException):
+                # the error response, if no source has any captures
+                err_list.append(('last_exc', wbe))
 
         def add_source(cdx, name):
             if not cdx.get('url'):

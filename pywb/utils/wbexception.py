@@ -80,6 +80,21 @@ class NotFoundException(WbException):
 
 
 # =================================================================
+class IndexUnavailableException(WbException):
+    """An Exception used to indicate that a remote index could not be queried,
+    so it is not known if there are any captures"""
+
+    @property
+    def status_code(self):
+        """Returns the status code to be used for the error response
+
+        :return: The status code for the error response (503)
+        :rtype: int
+        """
+        return 503
+
+
+# =================================================================
 class LiveResourceException(WbException):
     """An Exception used to indicate that an error was encountered during the
     retrial of a live web resource"""

@@ -1,5 +1,5 @@
 from pywb.utils.wbexception import BadRequestException, WbException, AccessException
-from pywb.utils.wbexception import NotFoundException
+from pywb.utils.wbexception import IndexUnavailableException, NotFoundException
 from pywb.utils.memento import MementoUtils
 
 from warcio.recordloader import ArchiveLoadFailed
@@ -109,7 +109,8 @@ class IndexHandler(object):
             # raise exceptions early so that they can be handled properly
             first_line = next(res)
         except StopIteration:
-            pass
+            if isinstance(errs.get('last_exc'), IndexUnavailableException):
+                return None, None, errs
         except CDXException as e:
             errs = dict(last_exc=e)
             return None, None, errs

@@ -447,6 +447,9 @@ class FrontEndApp(object):
             status_line = '{} {}'.format(res.status_code, res.reason)
             content_type = res.headers.get('Content-Type')
 
+            if res.status_code >= 400:
+                cache_control = "no-store, no-cache"
+
             return WbResponse.bin_stream(StreamIter(res.raw),
                                          content_type=content_type,
                                          status=status_line,
