@@ -7,7 +7,7 @@ from pywb.utils.canonicalize import canonicalize
 from pywb.utils.format import res_template
 from pywb.utils.io import no_except_close
 from pywb.utils.memento import MementoUtils
-from pywb.utils.wbexception import BadRequestException, NotFoundException
+from pywb.utils.wbexception import BadRequestException, IndexUnavailableException, NotFoundException
 from pywb.warcserver.http import DefaultAdapters
 from pywb.warcserver.index.cdxobject import CDXObject
 from pywb.warcserver.index.cdxops import cdx_sort_closest, closest_seek_limit
@@ -29,6 +29,27 @@ import os
 
 
 no_verify = os.environ.get("PYWB_NO_VERIFY_SSL")
+
+logger = logging.getLogger('warcserver')
+
+
+#=============================================================================
+def raise_if_unavailable(exc, index_url):
+    """Raise an IndexUnavailableException if a query of a remote index failed
+    because the index is down (no connection, timeout or 5xx response), and
+    not because it has no captures.
+
+    :param Exception exc: The error raised by the query
+    :param str index_url: The url of the query, only logged
+    """
+    if isinstance(exc, requests.HTTPError):
+        unavailable = exc.response.status_code >= 500
+    else:
+        unavailable = isinstance(exc, (requests.ConnectionError, requests.Timeout))
+
+    if unavailable:
+        logger.warning('Index unavailable: %s: %s', index_url, exc)
+        raise IndexUnavailableException('Index unavailable')
 
 
 #=============================================================================
@@ -198,6 +219,7 @@ class RemoteIndexSource(BaseIndexSource):
             r.raise_for_status()
         except Exception as e:
             self.logger.debug('FAILED: ' + str(e))
+            raise_if_unavailable(e, api_url)
             raise NotFoundException(api_url)
 
         lines = r.content.strip().split(b'\n')
@@ -323,11 +345,12 @@ class XmlQueryIndexSource(BaseIndexSource):
 
             items = results.find('results')
 
-        except Exception:
+        except Exception as e:
             if self.logger.getEffectiveLevel() == logging.DEBUG:
                 import traceback
                 traceback.print_exc()
 
+            raise_if_unavailable(e, query_url)
             raise NotFoundException('url {0} not found'.format(url))
 
         if items is None or len(items) == 0:

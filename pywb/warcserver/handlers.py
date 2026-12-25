@@ -1,5 +1,5 @@
 from pywb.utils.wbexception import BadRequestException, WbException, AccessException
-from pywb.utils.wbexception import NotFoundException
+from pywb.utils.wbexception import IndexUnavailableException, NotFoundException
 from pywb.utils.memento import MementoUtils
 
 from warcio.recordloader import ArchiveLoadFailed
@@ -109,7 +109,8 @@ class IndexHandler(object):
             # raise exceptions early so that they can be handled properly
             first_line = next(res)
         except StopIteration:
-            pass
+            if isinstance(errs.get('last_exc'), IndexUnavailableException):
+                return None, None, errs
         except CDXException as e:
             errs = dict(last_exc=e)
             return None, None, errs
@@ -208,6 +209,13 @@ class HandlerSeq(object):
             all_errs.update(errs)
             if res is not None:
                 return out_headers, res, all_errs
+
+            # the captures of a sequence are listed by its first handler, so
+            # don't list those of the next one, eg. the live web, if the index
+            # of the first one is unavailable
+            if (params.get('mode') == 'index' and
+                isinstance(errs.get('last_exc'), IndexUnavailableException)):
+                break
 
         return None, None, all_errs
 
