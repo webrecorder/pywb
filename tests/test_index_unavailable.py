@@ -52,7 +52,9 @@ class TestIndexUnavailable(BaseTestClass):
                  'error': index + '/error',
                  'down': 'cdx+' + down,
                  'down_xml': 'xmlquery+' + down,
-                 'mixed': {'index_group': {'up': index + '/index', 'down': 'cdx+' + down}}}
+                 'mixed': {'index_group': {'up': index + '/index', 'down': 'cdx+' + down}},
+                 'sequence': {'sequence': [{'name': 'remote', 'index': 'cdx+' + down},
+                                           {'name': 'live', 'index': '$live'}]}}
 
         cls.testapp = webtest.TestApp(FrontEndApp(config_file=None,
                                                   custom_config={'collections': colls}))
@@ -79,6 +81,12 @@ class TestIndexUnavailable(BaseTestClass):
     def test_replay_unavailable(self, coll):
         resp = self.testapp.get('/{0}/2014mp_/{1}'.format(coll, NOT_CAPTURED), status=503)
         assert 'could not be found' not in resp.text
+
+    def test_sequence_does_not_list_live_capture(self):
+        resp = self.cdx('sequence', NOT_CAPTURED, status=503)
+        assert 'max-age' not in resp.headers['Cache-Control']
+
+        self.testapp.get('/sequence/timemap/link/' + NOT_CAPTURED, status=503)
 
     @pytest.mark.parametrize('coll', NOT_FOUND)
     def test_not_found(self, coll):
