@@ -17,6 +17,7 @@ from pytest import raises
 from mock import patch
 
 from pywb import get_test_dir
+from pywb.utils.binsearch import iter_exact
 from pywb.warcserver.test.testutils import BaseTestClass
 
 from pywb.manager.autoindex import AutoIndexer
@@ -463,6 +464,26 @@ class TestManagedColls(CollsDirMixin, BaseConfigTest):
 
         # Nothing else to migrate
         main(['cdx-convert', migrate_dir])
+
+    @patch('pywb.manager.migrate.SORT_CHUNK_LINES', 2, create=True)
+    def test_convert_cdx_sorts_new_keys(self, tmp_path):
+        # Sorted by the old keys, but net,example,b) must precede org,example,a).
+        # The two captures of b.example.net fall in different sort chunks.
+        cdx = tmp_path / 'sites.cdx'
+        cdx.write_bytes(
+            b' CDX N b a m s k r V g\n'
+            b'a.example.org/ 20200101000000 http://a.example.org/ text/html 200 - - 0 a.warc.gz\n'
+            b'b.example.net/ 20200102000000 http://b.example.net/ text/html 200 - - 0 b.warc.gz\n'
+            b'b.example.net/ 20200103000000 http://b.example.net/ text/html 200 - - 123 b.warc.gz\n'
+        )
+        main(['cdx-convert', '-f', str(tmp_path)])
+
+        with (tmp_path / 'sites.cdxj').open('rb') as fh:
+            captures = iter_exact(fh, b'net,example,b)/')
+            assert [CDXObject(line)['timestamp'] for line in captures] == [
+                '20200102000000', '20200103000000'
+            ]
+            assert len(list(iter_exact(fh, b'org,example,a)/'))) == 1
 
     def test_auto_index(self):
         main(['init', 'auto'])

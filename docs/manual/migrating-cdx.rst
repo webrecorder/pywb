@@ -28,4 +28,4 @@ If your CDX are not SURT-ordered, 11 or 9 field CDX, or if there is a mix, pywb 
 
   wb-manager cdx-convert <dir-of-cdx-files>
 
-The converter will read the CDX files and create a corresponding .cdxj file for every cdx file. Since the conversion happens on the .cdx itself, it does not require reindexing the source WARC/ARC files and can happen fairly quickly.  The converted CDXJ are guaranteed to be in the right format to work with pywb.
+The converter will read the CDX files and create a corresponding .cdxj file for every cdx file. Since the conversion happens on the .cdx itself, it does not require reindexing the source WARC/ARC files and can happen fairly quickly.  The converted CDXJ are sorted and guaranteed to be in the right format to work with pywb.
