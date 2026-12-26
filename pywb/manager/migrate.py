@@ -2,8 +2,43 @@ from pywb.utils.canonicalize import canonicalize
 from pywb.warcserver.index.cdxobject import CDXObject, URLKEY, ORIGINAL
 from pywb.indexer.cdxindexer import CDXJ
 
+import heapq
+import itertools
 import os
 import shutil
+import tempfile
+
+
+# Number of index lines to sort in memory at a time (about 200 MB)
+SORT_CHUNK_LINES = 500000
+
+
+#=============================================================================
+def sort_index(filename):
+    """
+    Sort the lines of an index file. Sorts chunks of the file in memory and
+    then merges them, as the full index may not fit in memory.
+    """
+    chunks = []
+
+    try:
+        with open(filename, 'rb') as fh:
+            while True:
+                lines = sorted(itertools.islice(fh, SORT_CHUNK_LINES))
+                if not lines:
+                    break
+
+                chunk = tempfile.TemporaryFile(dir=os.path.dirname(filename))
+                chunks.append(chunk)
+                chunk.writelines(lines)
+                del lines
+                chunk.seek(0)
+
+        with open(filename, 'wb') as fh:
+            fh.writelines(heapq.merge(*chunks))
+    finally:
+        for chunk in chunks:
+            chunk.close()
 
 
 #=============================================================================
@@ -39,6 +74,9 @@ class MigrateCDX(object):
                         cdx = CDXObject(line)
                         cdx[URLKEY] = canonicalize(cdx[ORIGINAL])
                         cdxj_writer.write_cdx_line(out, cdx, cdx['filename'])
+
+            # the new urlkeys may sort differently than the original ones
+            sort_index(outfile + '.tmp')
 
             shutil.move(outfile + '.tmp', outfile)
             os.remove(filename)
