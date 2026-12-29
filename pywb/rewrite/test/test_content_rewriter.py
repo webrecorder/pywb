@@ -12,11 +12,12 @@ from pywb.utils.canonicalize import canonicalize
 from pywb.utils.io import chunk_encode_iter
 
 from pywb.rewrite.wburl import WbUrl
-from pywb.rewrite.url_rewriter import UrlRewriter
+from pywb.rewrite.url_rewriter import IdentityUrlRewriter, UrlRewriter
 from pywb.rewrite.default_rewriter import RewriterWithJSProxy
 
 from pywb import get_test_dir
 
+import gzip
 import os
 import json
 import pytest
@@ -909,3 +910,72 @@ http://example.com/video_4.m3u8
         assert headers.headers == [('Content-Type', 'text/html')]
         result = b''.join(gen).decode('utf-8')
         assert result == content
+
+    @pytest.mark.parametrize('content', [
+        r'{"html": "<div class=\"a\"><a href=\"http:\/\/example.com\/\">Link<\/a><\/div>"}',
+        r'[{"html": "<a href=\"http:\/\/example.com\/\">Link<\/a>"}]',
+        r'["<a href=\"http:\/\/example.com\/\">Link<\/a>"]',
+        r'[1, "<a href=\"http:\/\/example.com\/\">Link<\/a>"]',
+        r'[-1.5e3, true, false, null, "<a href=\"http:\/\/example.com\/\">Link<\/a>"]',
+        r'[null, {"html": "<a href=\"http:\/\/example.com\/\">Link<\/a>"}]',
+        r'[[], {}, [[2, "<a href=\"http:\/\/example.com\/\">Link<\/a>"]]]',
+        '\ufeff { "html" : ' + r'"<a href=\"http:\/\/example.com\/\">Link<\/a>" }',
+        r'{"html": "<a href=\"http:\/\/example.com\/\">' + 'Link ' * 1000 + r'<\/a>"}',
+    ])
+    def test_json_with_html_tags_but_mime_html(self, content):
+        headers = {'Content-Type': 'text/html; charset=UTF-8'}
+        headers, gen, is_rw = self.rewrite_record(headers, content, ts='201701mp_',
+                                                  url='http://example.com/?load_more')
+        assert headers.headers == [('Content-Type', 'text/html; charset=UTF-8')]
+        assert b''.join(gen).decode('utf-8') == content
+
+    def test_json_with_html_tags_but_mime_html_proxy(self):
+        url = 'http://example.com/?load_more'
+        content = r'{"html": "<div class=\"a\"><a href=\"http:\/\/example.com\/\">Link<\/a><\/div>"}'
+        record = self._create_response_record(url, {'Content-Type': 'text/html'}, content, None)
+        cdx = CDXObject()
+        cdx['url'] = url
+        cdx['timestamp'] = '201701'
+        cdx['urlkey'] = canonicalize(url)
+
+        headers, gen, is_rw = self.content_rewriter(record, IdentityUrlRewriter(WbUrl('201701bn_/' + url), ''),
+                                                    cookie_rewriter=None,
+                                                    head_insert_func=lambda rule, cdx: '<!-- banner -->',
+                                                    cdx=cdx)
+        assert b''.join(gen).decode('utf-8') == content
+
+    @pytest.mark.parametrize('text', [
+        '{{#if a}}',
+        '{{"title"|trans}}',
+        '{"Quoted"} words',
+        '["Quoted"] words',
+        '["Quoted title" - part 1]',
+        '[1]',
+        '[null] or [true]',
+    ])
+    def test_text_similar_to_json_still_html(self, text):
+        content = text + ' <a href="http://example.com/">Link</a>'
+        headers, gen, is_rw = self.rewrite_record({'Content-Type': 'text/html'}, content, ts='201701mp_')
+        assert b''.join(gen).decode('utf-8') == \
+            text + ' <a href="http://localhost:8080/prefix/201701/http://example.com/">Link</a>'
+
+    @pytest.mark.parametrize('before, after', [
+        ('{"', '"}'),
+        ('{{"', '"}}'),
+        ('{ "', '", "x" }'),
+        ('["', '" "x"]'),
+        ('[1] "', '"'),
+    ])
+    def test_html_made_of_json_tokens_still_html(self, before, after):
+        content = before + '<a href=http://example.com/>Link</a>' + after
+        headers, gen, is_rw = self.rewrite_record({'Content-Type': 'text/html'}, content, ts='201701mp_')
+        assert b''.join(gen).decode('utf-8') == \
+            before + '<a href="http://localhost:8080/prefix/201701/http://example.com/">Link</a>' + after
+
+    def test_xhtml_identity_still_compressed(self):
+        content = gzip.compress(b'<html></html>')
+        headers = {'Content-Type': 'application/xhtml+xml', 'Content-Encoding': 'gzip'}
+        headers, gen, is_rw = self.rewrite_record(headers, content, ts='201701id_',
+                                                  environ={'HTTP_ACCEPT_ENCODING': 'gzip'})
+        assert ('Content-Encoding', 'gzip') in headers.headers
+        assert b''.join(gen) == content

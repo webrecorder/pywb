@@ -408,6 +408,14 @@ class RewriteInfo(object):
     TAG_REGEX = re.compile(rb'^(' + b'\xef\xbb\xbf' + rb')?\s*\<')
     TAG_REGEX2 = re.compile(rb'^.*<[!]?\w+[\s>]')
     JSON_REGEX = re.compile(rb'^\s*[{[][{"]')  # if it starts with this then highly likely not HTML
+    # stricter check, for any url: starts with { or [ and is made only of JSON tokens, the last may be cut off.
+    # To not match HTML like {"<b>x</b>"}, an object must start with a "key":
+    # and after a value only , : } ] or the end can follow
+    JSON_TOKENS_REGEX = re.compile(rb'(?:\xef\xbb\xbf)?\s*(?=[{[])(?:[\s\[:,]'
+                                   rb'|\{(?=\s*(?:\}|"(?:[^"\\]|\\.)*(?:"\s*(?::|\Z)|\\?\Z)|\Z))'
+                                   rb'|(?:[}\]]|"(?:[^"\\\x00-\x1f]|\\.)*"|-?\d[-+.\deE]*(?![-+.\deE])|true|false|null)'
+                                   rb'(?=\s*(?:[,:}\]]|\Z))'
+                                   rb'|"(?:[^"\\\x00-\x1f]|\\.)*\\?\Z|-\Z|(?:tr?u?|fa?l?s?|nu?l?)\Z)*\Z')
 
     MODULE_IMPORT_RX = re.compile(rb'^\s*import\s*[{"\'*]')
     MODULE_EXPORT_RX = re.compile(
@@ -467,6 +475,11 @@ class RewriteInfo(object):
                 buff = self.read_and_keep(56)
                 if self.JSON_REGEX.match(buff) is not None:
                     return 'json', charset
+            # json containing html tags is often served as text/html
+            if orig_text_type == 'guess-html' and text_type == 'html':
+                if self.JSON_TOKENS_REGEX.match(self.read_and_keep(1024)):
+                    return 'json', charset
+
             # check if default content_type that needs to be set
             new_mime = content_rewriter.default_content_types.get(text_type)
 
