@@ -145,6 +145,9 @@ if (!self.__WB_pmw) {{ self.__WB_pmw = function(obj) {{ this.__WB_source = obj; 
             # rewriting 'x = eval' - no invocation
             (r'(?<=[=,])\s*\beval\b\s*(?![(:.$])', self.replace_str('self.eval', 'eval'), 0),
             (r'(?<=\.)postMessage\b\(', self.add_prefix('__WB_pmw(self).'), 0),
+            # 'const/let/var location =' declares a local binding, not an
+            # assignment to the global location: leave it unchanged
+            (r'(?<![$.])\s*\b(?:const|let|var)\s+location\b\s*[=]\s*(?![=])', RxRules.format('{0}'), 0),
             (r'(?<![$.])\s*\blocation\b\s*[=]\s*(?![=])', self.add_suffix(check_loc), 0),
             # rewriting 'return this'
             (r'\breturn\s+this\b\s*(?![.$])', self.replace_str(this_rw), 0),
@@ -163,6 +166,157 @@ if (!self.__WB_pmw) {{ self.__WB_pmw = function(obj) {{ this.__WB_source = obj; 
         self.first_buff = local_init_func + local_declares + '\n\n{'
 
         self.last_buff = '\n\n}}'
+
+
+# =================================================================
+# 'location = x' must not be rewritten when it is the initializer of a
+# const/let/var declarator: for 'const location = x' that is handled by the
+# declaration rule above, but a later declarator ('const a = f(), location = g()')
+# is not distinguishable by regex, so JSWombatRewriterBase.filter() decides
+# per match with the lexer below.
+
+LOCATION_DECL_KEYWORDS = ('const', 'let', 'var')
+
+# a '/' starts a regex literal after these keywords or punctuation, but is
+# the division operator after an identifier, number, ')', ']', '}' or a literal
+REGEX_KEYWORDS = frozenset(('return', 'case', 'typeof', 'delete', 'void',
+                            'in', 'of', 'instanceof', 'new', 'do', 'else',
+                            'throw', 'yield', 'await'))
+
+# tokens after which a statement can not end, so a following newline at
+# bracket depth 0 does not terminate it (no ASI)
+NO_ASI_AFTER = frozenset('(,[{=+-*/%<>&|^~!?:')
+
+
+def _starts_regex(last):
+    if not last or last in REGEX_KEYWORDS:
+        return True
+    if last[0].isalnum() or last[0] in '_$':
+        return False
+    return last not in (')', ']', '}', '"')
+
+
+# i at an opening quote: return index just past the closing quote
+def _skip_string(text, i):
+    quote = text[i]
+    i += 1
+    n = len(text)
+    while i < n:
+        c = text[i]
+        if c == '\\':
+            i += 2
+        elif c == quote:
+            return i + 1
+        else:
+            i += 1
+    return n
+
+
+# i at an opening '/': return index just past the regex literal and its
+# flags, or the index of the terminating newline / end of text
+def _skip_regex(text, i):
+    n = len(text)
+    i += 1
+    in_class = False
+    while i < n:
+        c = text[i]
+        if c == '\\':
+            i += 2
+        elif c == '\n':
+            return i  # a regex literal can not span lines
+        elif in_class:
+            if c == ']':
+                in_class = False
+            i += 1
+        elif c == '[':
+            in_class = True
+            i += 1
+        elif c == '/':
+            i += 1
+            while i < n and (text[i].isalnum() or text[i] in '_$'):
+                i += 1
+            return i
+        else:
+            i += 1
+    return n
+
+
+# True if 'text' (ending just before a 'location =' match) places that match
+# inside a const/let/var declaration statement. Lexes forward over the last
+# 'window' chars, recording each const/let/var keyword with its bracket depth,
+# and each terminator (';', closing bracket, or statement-ending newline) with
+# the depth after it. The declaration is still open if no terminator follows
+# the keyword at the same depth (or closing a bracket below it).
+def in_location_declaration(text, window=4000):
+    text = text[-window:] if len(text) > window else text
+    n = len(text)
+
+    keywords = []  # (index, depth) of const/let/var
+    terms = []     # (index, depth after, is_closing_bracket)
+    depth = 0
+    last = ''      # last significant token
+    i = 0
+    while i < n:
+        c = text[i]
+        if c in '\'"`':
+            i = _skip_string(text, i)
+            last = '"'
+            continue
+        if c in '\r\n':
+            if depth == 0 and last not in NO_ASI_AFTER:
+                terms.append((i, depth, False))
+            i += 1
+            continue
+        if c == '/' and i + 1 < n:
+            nxt = text[i + 1]
+            if nxt == '/':
+                i = text.find('\n', i)
+                if i < 0:
+                    break
+                continue
+            if nxt == '*':
+                j = text.find('*/', i + 2)
+                i = n if j < 0 else j + 2
+                continue
+            if _starts_regex(last):
+                i = _skip_regex(text, i)
+                last = '"'
+                continue
+        if c in '([{':
+            depth += 1
+            last = c
+        elif c in ')]}':
+            depth -= 1
+            terms.append((i, depth, True))
+            last = c
+        elif c == ';':
+            terms.append((i, depth, False))
+            last = c
+        elif c.isalnum() or c in '_$':
+            j = i
+            while j < n and (text[j].isalnum() or text[j] in '_$'):
+                j += 1
+            word = text[i:j]
+            if word in LOCATION_DECL_KEYWORDS and (i == 0 or text[i - 1] != '.'):
+                keywords.append((i, depth))
+            last = word
+            i = j
+            continue
+        elif not c.isspace():
+            last = c
+        i += 1
+
+    for ki, kd in reversed(keywords):
+        ended = False
+        for ti, td, is_close in terms:
+            if ti <= ki:
+                continue
+            if (td < kd) if is_close else (td == kd):
+                ended = True
+                break
+        if not ended:
+            return True
+    return False
 
 
 # =================================================================
@@ -287,7 +441,20 @@ class JSLinkAndLocationRewriter(RegexRewriter):
 JSRewriter = JSLinkAndLocationRewriter
 
 # =================================================================
-class JSWombatProxyRewriter(RegexRewriter):
+class JSWombatRewriterBase(RegexRewriter):
+    # skips the 'location =' rewrite for const/let/var declarators.
+    # 'const/let/var location =' matches the declaration rule, which is an
+    # identity op, so only plain 'location =' matches need the check
+    LOC_ASSIGN_RX = re.compile(r'^\s*\blocation\b\s*=\s*$')
+
+    def filter(self, m):
+        if not self.LOC_ASSIGN_RX.match(m.group(0)):
+            return True
+        return not in_location_declaration(m.string[max(0, m.start() - 4000):m.start()])
+
+
+# =================================================================
+class JSWombatProxyRewriter(JSWombatRewriterBase):
     """
     JS Rewriter mixin which wraps the contents of the
     script in an anonymous block scope and inserts
@@ -382,6 +549,9 @@ class JSWombatModuleRules(JSWombatProxyRules):
             (r'(?<=[=,])\s*\beval\b\s*(?![(:.$])',
              self.replace_str('self.eval', 'eval'), 0),
             (r'(?<=\.)postMessage\b\(', self.add_prefix('__WB_pmw(self).'), 0),
+            # skip 'const/let/var location =' declarations, see JSWombatProxyRules
+            (r'(?<![$.])\s*\b(?:const|let|var)\s+location\b\s*[=]\s*(?![=])',
+             RxRules.format('{0}'), 0),
             (r'(?<![$.])\s*\blocation\b\s*[=]\s*(?![=])',
              self.add_suffix(self.CHECK_LOC), 0),
             (self.IMPORT_EXPORT_HTTP_RX, self.rewrite_import_spec, 0),
@@ -397,7 +567,7 @@ class JSWombatModuleRules(JSWombatProxyRules):
 
 
 # =================================================================
-class JSWombatModuleRewriter(RegexRewriter):
+class JSWombatModuleRewriter(JSWombatRewriterBase):
     rules_factory = JSWombatModuleRules()
 
     def __init__(self, rewriter, extra_rules=None):

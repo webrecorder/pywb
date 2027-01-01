@@ -139,6 +139,53 @@ r"""
 >>> _test_js_obj_proxy('location = "xyz"')
 'location = ((self.__WB_check_loc && self.__WB_check_loc(location, arguments)) || {}).href = "xyz"'
 
+# not rewritten: a const/let/var declaration shadows the global location
+# (for const/let, the injected initializer would hit the TDZ)
+>>> _test_js_obj_proxy('const location=(0,react_router.zy)();')
+'const location=(0,react_router.zy)();'
+
+>>> _test_js_obj_proxy('const location = useLocation(); location.pathname')
+'const location = useLocation(); location.pathname'
+
+>>> _test_js_obj_proxy('let location = {}')
+'let location = {}'
+
+>>> _test_js_obj_proxy('var\nlocation = bar')
+'var\nlocation = bar'
+
+>>> _test_js_obj_proxy('for (let location = 0; location < 5; location++) foo();')
+'for (let location = 0; location < 5; location++) foo();'
+
+>>> _test_js_obj_proxy('function f() { var location = x; return location; }')
+'function f() { var location = x; return location; }'
+
+# multi-declarator declarations are declarators as well
+>>> _test_js_obj_proxy('const a=(0,x.f)(),location=(0,x.g)();')
+'const a=(0,x.f)(),location=(0,x.g)();'
+
+>>> _test_js_obj_proxy('var a = 1, b = 2, location = f();')
+'var a = 1, b = 2, location = f();'
+
+>>> _test_js_obj_proxy('const a = (function() { var x; return x })(), location = g();')
+'const a = (function() { var x; return x })(), location = g();'
+
+>>> _test_js_obj_proxy('for (let i = 0, location = 2; i < 9; i++) foo();')
+'for (let i = 0, location = 2; i < 9; i++) foo();'
+
+# still rewritten: assignments in expression context
+>>> _test_js_obj_proxy('f(a, location = b)')
+'f(a, location = ((self.__WB_check_loc && self.__WB_check_loc(location, arguments)) || {}).href = b)'
+
+>>> _test_js_obj_proxy('foo();location = bar')
+'foo();location = ((self.__WB_check_loc && self.__WB_check_loc(location, arguments)) || {}).href = bar'
+
+>>> _test_js_obj_proxy('let location;window&&(location = bar)')
+'let location;window&&(location = ((self.__WB_check_loc && self.__WB_check_loc(location, arguments)) || {}).href = bar)'
+
+# still rewritten: global assignment, not a declaration
+>>> _test_js_obj_proxy('if (loc) location = bar')
+'if (loc) location = ((self.__WB_check_loc && self.__WB_check_loc(location, arguments)) || {}).href = bar'
+
 >>> _test_js_obj_proxy('var foo = this.location')
 'var foo = _____WB$wombat$check$this$function_____(this).location'
 
